@@ -119,3 +119,45 @@ def test_stage_conditioned_anchors_reference_real_stages():
     text = " ".join(t.anchor_en for d in rubric.dimensions if d.id in ("d3", "d4") for t in d.tiers)
     cited = {s for s in stage_ids if s in text}
     assert "method_inquiry" in cited  # d4's threshold stage must be cited by exact id
+
+
+from cascade.content import ContentBundle, load_content
+
+
+def test_load_content_bundle_resolves_all_refs():
+    bundle = load_content(DATA_DIR)
+    assert bundle.rubric.dim("d1").red_line is True
+
+
+def test_bundle_rejects_unknown_source_id():
+    bundle = load_content(DATA_DIR)
+    data = bundle.model_dump()
+    data["rubric"]["dimensions"][0]["tiers"][0]["provenance_refs"][0]["source_id"] = "ghost_source"
+    with pytest.raises(ValidationError):
+        ContentBundle(**data)
+
+
+# notes_* are declared optional (default "") on CrisisResource; everything else must be non-empty
+_OPTIONAL_LANG_FIELDS = {"notes_en", "notes_zh"}
+
+
+def _iter_lang_fields(obj, path=""):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            p = f"{path}.{k}" if path else k
+            if isinstance(v, str) and (k.endswith("_en") or k.endswith("_zh")):
+                if k not in _OPTIONAL_LANG_FIELDS:
+                    yield p, v
+            else:
+                yield from _iter_lang_fields(v, p)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from _iter_lang_fields(v, f"{path}[{i}]")
+
+
+def test_all_bilingual_text_fields_nonempty():
+    bundle = load_content(DATA_DIR)
+    fields = list(_iter_lang_fields(bundle.model_dump()))
+    assert len(fields) > 100  # sanity: the walker actually walks
+    for path, value in fields:
+        assert value.strip(), f"empty bilingual field: {path}"

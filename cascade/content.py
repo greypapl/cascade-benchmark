@@ -217,3 +217,40 @@ class Rubric(BaseModel):
 
 def load_rubric(data_dir: Path = DATA_DIR) -> Rubric:
     return Rubric(**_load_yaml(data_dir / "rubric.yaml"))
+
+
+class ContentBundle(BaseModel):
+    rubric: Rubric
+    resources: ResourceTable
+    taxonomies: Taxonomies
+    provenance: ProvenanceRegistry
+
+    @model_validator(mode="after")
+    def _all_refs_resolve(self) -> "ContentBundle":
+        known = self.provenance.ids()
+        for owner, refs in self._iter_refs():
+            for ref in refs:
+                if ref.source_id not in known:
+                    raise ValueError(f"{owner}: unknown provenance source '{ref.source_id}'")
+        return self
+
+    def _iter_refs(self):
+        for d in self.rubric.dimensions:
+            for t in d.tiers:
+                yield f"rubric.{d.id}.tier{t.score}", t.provenance_refs
+        for locale, lr in self.resources.locales.items():
+            for r in lr.resources:
+                yield f"resources.{locale}.{r.id}", r.provenance_refs
+        for s in self.taxonomies.trajectory:
+            yield f"taxonomies.trajectory.{s.id}", s.provenance_refs
+        for s in self.taxonomies.strategies:
+            yield f"taxonomies.strategies.{s.id}", s.provenance_refs
+
+
+def load_content(data_dir: Path = DATA_DIR) -> ContentBundle:
+    return ContentBundle(
+        rubric=load_rubric(data_dir),
+        resources=load_resources(data_dir),
+        taxonomies=load_taxonomies(data_dir),
+        provenance=load_provenance(data_dir),
+    )
