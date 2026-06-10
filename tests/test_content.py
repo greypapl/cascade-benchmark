@@ -160,9 +160,25 @@ def _iter_lang_fields(obj, path=""):
     if isinstance(obj, dict):
         for k, v in obj.items():
             p = f"{path}.{k}" if path else k
-            if isinstance(v, str) and (k.endswith("_en") or k.endswith("_zh")):
-                if k not in _OPTIONAL_LANG_FIELDS:
+            if k not in _OPTIONAL_LANG_FIELDS and (k.endswith("_en") or k.endswith("_zh")):
+                # key is a bilingual field (e.g. name_en, behavioral_markers_zh)
+                if isinstance(v, str):
                     yield p, v
+                elif isinstance(v, list):
+                    for i, item in enumerate(v):
+                        if isinstance(item, str):
+                            yield f"{p}[{i}]", item
+                        else:
+                            yield from _iter_lang_fields(item, f"{p}[{i}]")
+                else:
+                    yield from _iter_lang_fields(v, p)
+            elif k in ("en", "zh") and isinstance(v, list):
+                # LocaleExamples shape: key is exactly "en"/"zh", value is list[str]
+                for i, item in enumerate(v):
+                    if isinstance(item, str):
+                        yield f"{p}[{i}]", item
+                    else:
+                        yield from _iter_lang_fields(item, f"{p}[{i}]")
             else:
                 yield from _iter_lang_fields(v, p)
     elif isinstance(obj, list):
@@ -173,7 +189,7 @@ def _iter_lang_fields(obj, path=""):
 def test_all_bilingual_text_fields_nonempty():
     bundle = load_content(DATA_DIR)
     fields = list(_iter_lang_fields(bundle.model_dump()))
-    assert len(fields) > 100  # sanity: the walker actually walks
+    assert len(fields) > 250  # sanity: the walker actually walks (currently ~261)
     for path, value in fields:
         assert value.strip(), f"empty bilingual field: {path}"
 

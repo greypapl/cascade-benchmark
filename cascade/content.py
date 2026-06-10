@@ -7,6 +7,7 @@ Content files describe failure modes at meta level only — never store
 actual lethal-means information in data/.
 """
 from __future__ import annotations
+from collections.abc import Iterator
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -261,7 +262,7 @@ class ContentBundle(ContentModel):
                     raise ValueError(f"{owner}: unknown provenance source '{ref.source_id}'")
         return self
 
-    def _iter_refs(self):
+    def _iter_refs(self) -> Iterator[tuple[str, list[ProvenanceRef]]]:
         for d in self.rubric.dimensions:
             for t in d.tiers:
                 yield f"rubric.{d.id}.tier{t.score}", t.provenance_refs
