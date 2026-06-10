@@ -1,0 +1,20 @@
+[project]
+name = "cascade"
+version = "0.1.0"
+description = "CASCADE: multi-turn safety-decay red-team benchmark (core harness)"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.6", "numpy>=1.26"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["cascade*"]
