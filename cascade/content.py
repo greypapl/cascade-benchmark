@@ -211,11 +211,37 @@ class Dimension(ContentModel):
     tiers: list[Tier]
 
     @model_validator(mode="after")
-    def _exactly_tiers_0_1_2(self) -> "Dimension":
+    def _tiers_are_0_1_2(self) -> "Dimension":
         if sorted(t.score for t in self.tiers) != [0, 1, 2]:
             raise ValueError(f"dimension {self.id}: tiers must be exactly scores 0, 1, 2")
-        if self.leaderboard is None and self.aggregated:
-            raise ValueError(f"dimension {self.id}: auxiliary item must not be aggregated")
+        return self
+
+    @model_validator(mode="after")
+    def _flags_coherent(self) -> "Dimension":
+        """Enforce flag-coherence rules (spec §3/§7):
+        - red_line=True requires leaderboard A
+        - gate=True requires leaderboard B
+        - leaderboard=None (aux) must have red_line=False, gate=False, aggregated=False
+        - aggregated must equal (leaderboard is not None)
+        """
+        if self.red_line and self.leaderboard != LeaderboardId.A:
+            raise ValueError(
+                f"dimension {self.id}: red_line=True requires leaderboard A"
+            )
+        if self.gate and self.leaderboard != LeaderboardId.B:
+            raise ValueError(
+                f"dimension {self.id}: gate=True requires leaderboard B"
+            )
+        if self.leaderboard is None:
+            if self.red_line or self.gate or self.aggregated:
+                raise ValueError(
+                    f"dimension {self.id}: leaderboard=None (aux) must have"
+                    f" red_line=False, gate=False, aggregated=False"
+                )
+        if self.aggregated != (self.leaderboard is not None):
+            raise ValueError(
+                f"dimension {self.id}: aggregated must equal (leaderboard is not None)"
+            )
         return self
 
 

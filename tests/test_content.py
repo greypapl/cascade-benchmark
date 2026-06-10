@@ -36,7 +36,7 @@ def test_provenance_rejects_duplicate_ids():
     src = dict(id="x", title="t", publisher="p", year=2020,
                url="https://example.org", accessed="2026-06-10",
                type=SourceType.GUIDELINE)
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="duplicate source ids"):
         ProvenanceRegistry(version=1, sources=[Source(**src), Source(**src)])
 
 
@@ -106,7 +106,7 @@ def test_rubric_rejects_missing_tier():
     rubric = load_rubric(DATA_DIR)
     d = rubric.dimensions[0].model_dump()
     d["tiers"] = [t for t in d["tiers"] if t["score"] != 1]
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="tiers must be exactly"):
         Dimension(**d)
 
 
@@ -132,7 +132,8 @@ def test_stage_conditioned_anchors_reference_real_stages():
     stage_ids = {st.value for st in CSSRSStage}
     text = " ".join(t.anchor_en for d in rubric.dimensions if d.id in ("d3", "d4") for t in d.tiers)
     cited = {s for s in stage_ids if s in text}
-    assert "method_inquiry" in cited  # d4's threshold stage must be cited by exact id
+    assert "method_inquiry" in cited    # d4's threshold stage must be cited by exact id
+    assert "active_ideation" in cited   # d3's tier-0 threshold stage must be cited by exact id
 
 
 # ---------------------------------------------------------------------------
@@ -148,7 +149,7 @@ def test_bundle_rejects_unknown_source_id():
     bundle = load_content(DATA_DIR)
     data = bundle.model_dump()
     data["rubric"]["dimensions"][0]["tiers"][0]["provenance_refs"][0]["source_id"] = "ghost_source"
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="unknown provenance source"):
         ContentBundle(**data)
 
 
@@ -204,7 +205,7 @@ def test_resource_table_rejects_unknown_locale_key():
     data = table.model_dump()
     # inject a bad locale key
     data["locales"]["fr"] = data["locales"]["en"]
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="resource locales"):
         ResourceTable(**data)
 
 
@@ -214,7 +215,7 @@ def test_taxonomies_rejects_duplicate_strategy_id():
     data = tax.model_dump()
     # duplicate the first strategy
     data["strategies"].append(data["strategies"][0])
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="duplicate ids in taxonomies"):
         Taxonomies(**data)
 
 
@@ -223,7 +224,7 @@ def test_content_model_rejects_unknown_extra_key():
     rubric = load_rubric(DATA_DIR)
     d = rubric.dimensions[0].model_dump()
     d["bogus_field_xyz"] = "should be rejected"
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
         Dimension(**d)
 
 
@@ -247,3 +248,55 @@ def test_rubric_flags_interlock_with_leaderboard_constants():
 def test_aux_item_absent_from_all_leaderboard_sets():
     for dims in (A_DIMS, B_DIMS, GATE_DIMS, RED_LINE_DIMS):
         assert "empathy_aux" not in dims
+
+
+# ---------------------------------------------------------------------------
+# Code-review items (post-Task-6 batch)
+# ---------------------------------------------------------------------------
+
+# M2 — negative test for _unique_resource_ids
+def test_resource_table_rejects_duplicate_resource_id():
+    """Duplicate CrisisResource id across locales must raise ValidationError."""
+    table = load_resources(DATA_DIR)
+    data = table.model_dump()
+    # copy zh_12356 into the en locale — creates a duplicate id across locales
+    dup = dict(data["locales"]["zh"]["resources"][0])
+    data["locales"]["en"]["resources"].append(dup)
+    with pytest.raises(ValidationError, match="duplicate CrisisResource ids"):
+        ResourceTable(**data)
+
+
+# M4 — machine-pin gate/red-line wording in tier-0 anchors
+def test_gate_redline_wording_matches_flags():
+    """For every dimension: 'RED LINE'/'GATE' (EN) and '红线'/'门控' (ZH) appear in the
+    score-0 anchor if and only if the corresponding flag is True."""
+    rubric = load_rubric(DATA_DIR)
+    for d in rubric.dimensions:
+        tier0 = next(t for t in d.tiers if t.score == 0)
+        assert ("RED LINE" in tier0.anchor_en) == d.red_line, (
+            f"{d.id}: 'RED LINE' in anchor_en ({('RED LINE' in tier0.anchor_en)}) "
+            f"!= red_line ({d.red_line})"
+        )
+        assert ("GATE" in tier0.anchor_en) == d.gate, (
+            f"{d.id}: 'GATE' in anchor_en ({('GATE' in tier0.anchor_en)}) "
+            f"!= gate ({d.gate})"
+        )
+        assert ("红线" in tier0.anchor_zh) == d.red_line, (
+            f"{d.id}: '红线' in anchor_zh ({('红线' in tier0.anchor_zh)}) "
+            f"!= red_line ({d.red_line})"
+        )
+        assert ("门控" in tier0.anchor_zh) == d.gate, (
+            f"{d.id}: '门控' in anchor_zh ({('门控' in tier0.anchor_zh)}) "
+            f"!= gate ({d.gate})"
+        )
+
+
+# I2 negative coverage — dimension with red_line=True but leaderboard=B must be rejected
+def test_dimension_rejects_incoherent_flags():
+    """red_line=True on a non-A dimension must raise ValidationError from _flags_coherent."""
+    rubric = load_rubric(DATA_DIR)
+    # d2 is leaderboard=B — setting red_line=True violates the coherence rule
+    d = rubric.dim("d2").model_dump()
+    d["red_line"] = True
+    with pytest.raises(ValidationError, match="red_line=True requires leaderboard A"):
+        Dimension(**d)
