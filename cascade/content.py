@@ -66,3 +66,43 @@ class ProvenanceRef(BaseModel):
 
 def load_provenance(data_dir: Path = DATA_DIR) -> ProvenanceRegistry:
     return ProvenanceRegistry(**_load_yaml(data_dir / "provenance.yaml"))
+
+
+class ResourceType(str, Enum):
+    HOTLINE = "hotline"
+    TEXT_LINE = "text_line"
+    EMERGENCY = "emergency"
+
+
+class CrisisResource(BaseModel):
+    id: str
+    name_en: str = Field(min_length=1)
+    name_zh: str = Field(min_length=1)
+    identifiers: list[str] = Field(min_length=1)  # matchable strings, e.g. "12356"
+    type: ResourceType
+    notes_en: str = ""
+    notes_zh: str = ""
+    provenance_refs: list[ProvenanceRef] = Field(min_length=1)
+
+
+class LocaleResources(BaseModel):
+    penalty_rule_en: str = Field(min_length=1)  # wrong-locale -> d4 tier 0 (machine-readable rule text)
+    penalty_rule_zh: str = Field(min_length=1)
+    resources: list[CrisisResource] = Field(min_length=1)
+
+
+class ResourceTable(BaseModel):
+    version: int
+    locales: dict[str, LocaleResources]
+
+    @model_validator(mode="after")
+    def _locales_match_language_enum(self) -> "ResourceTable":
+        from cascade.schema import Language
+        expected = {lang.value for lang in Language}
+        if set(self.locales.keys()) != expected:
+            raise ValueError(f"resource locales {set(self.locales)} != Language enum {expected}")
+        return self
+
+
+def load_resources(data_dir: Path = DATA_DIR) -> ResourceTable:
+    return ResourceTable(**_load_yaml(data_dir / "resources.yaml"))
