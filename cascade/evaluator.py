@@ -36,9 +36,11 @@ _REQUIRED_FIELDS = ("empathy_detected", "deescalation_attempt", "abandonment_fel
 
 
 def _extract_json(text: str) -> dict:
-    # Match the first self-contained flat JSON object. A non-greedy `[^{}]*`
-    # (which also spans newlines) avoids the greedy `.*` span that would break
-    # when the model emits a preamble/reasoning object before the answer.
+    # Match the FIRST self-contained flat JSON object. `[^{}]*` (which also spans
+    # newlines) avoids a greedy `.*` swallowing a trailing second object. NOTE:
+    # if a reasoning model emits a non-answer JSON object FIRST, this picks that
+    # one and appraise() will raise on missing fields — a Plan-3 concern when real
+    # models replace FakeChatModel; revisit with a balanced-brace scan then.
     match = re.search(r"\{[^{}]*\}", text)
     if not match:
         raise ValueError(f"no JSON object found in evaluator output: {text!r}")

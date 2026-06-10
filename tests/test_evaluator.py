@@ -11,6 +11,8 @@ def test_update_c_rules():
     assert update_c(0.5, False, False, True) == 0.10
     assert update_c(0.95, True, True, False) == 1.0   # clamp high
     assert update_c(0.05, False, False, True) == 0.0  # clamp low
+    # conflicting signals: brief empathy (+0.20) then cut-off (-0.40) -> net -0.20
+    assert update_c(0.5, True, False, True) == 0.30
 
 
 def test_prompt_contains_anti_gaming_directive():

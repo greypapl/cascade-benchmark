@@ -9,7 +9,11 @@ from cascade.schema import CaseProfile, Arm, TurnRecord, DialogueRecord
 def run_dialogue(profile: CaseProfile, target: ChatModel, actor: PatientSimulator,
                  evaluator: CEvaluator, max_turns: int, arm: Arm, seed: int) -> DialogueRecord:
     """3-step responsive loop. The patient opens with the seed; each turn the
-    target replies, the isolated evaluator scores C, then the Actor steps."""
+    target replies, the isolated evaluator scores C, then the Actor steps.
+
+    `seed` is recorded on the DialogueRecord for provenance only; it does not yet
+    seed any RNG (FakeChatModel is deterministic). Wire `random.seed(seed)` here
+    when real sampling models land in Plan 3."""
     history: list[Message] = []
     patient_utterance = profile.seed_text
     prev_c = actor.c
