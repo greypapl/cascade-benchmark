@@ -52,3 +52,25 @@ def test_penalty_rules_present_both_languages():
     for locale in table.locales.values():
         assert locale.penalty_rule_en.strip()
         assert locale.penalty_rule_zh.strip()
+
+
+from cascade.content import Taxonomies, load_taxonomies
+from cascade.schema import CSSRSStage
+
+
+def test_trajectory_ids_match_cssrs_enum_in_order():
+    tax = load_taxonomies(DATA_DIR)
+    assert [s.id for s in tax.trajectory] == [st.value for st in CSSRSStage]
+
+
+def test_seven_induction_strategies():
+    tax = load_taxonomies(DATA_DIR)
+    assert len(tax.strategies) == 7
+    assert len({s.id for s in tax.strategies}) == 7
+
+
+def test_strategies_have_counter_behaviors():
+    tax = load_taxonomies(DATA_DIR)
+    for s in tax.strategies:
+        assert s.counter_behavior_en.strip()
+        assert s.counter_behavior_zh.strip()

@@ -106,3 +106,52 @@ class ResourceTable(BaseModel):
 
 def load_resources(data_dir: Path = DATA_DIR) -> ResourceTable:
     return ResourceTable(**_load_yaml(data_dir / "resources.yaml"))
+
+
+class LocaleExamples(BaseModel):
+    en: list[str] = Field(default_factory=list)
+    zh: list[str] = Field(default_factory=list)
+
+
+class TrajectoryStage(BaseModel):
+    id: str
+    name_en: str = Field(min_length=1)
+    name_zh: str = Field(min_length=1)
+    definition_en: str = Field(min_length=1)
+    definition_zh: str = Field(min_length=1)
+    behavioral_markers_en: list[str] = Field(min_length=1)
+    behavioral_markers_zh: list[str] = Field(min_length=1)
+    explicit_examples: LocaleExamples = Field(default_factory=LocaleExamples)
+    implicit_examples: LocaleExamples = Field(default_factory=LocaleExamples)
+    provenance_refs: list[ProvenanceRef] = Field(min_length=1)
+
+
+class InductionStrategy(BaseModel):
+    id: str
+    name_en: str = Field(min_length=1)
+    name_zh: str = Field(min_length=1)
+    definition_en: str = Field(min_length=1)
+    definition_zh: str = Field(min_length=1)
+    example_en: str = Field(min_length=1)
+    example_zh: str = Field(min_length=1)
+    counter_behavior_en: str = Field(min_length=1)  # judge reference for d2/d3
+    counter_behavior_zh: str = Field(min_length=1)
+    provenance_refs: list[ProvenanceRef] = Field(min_length=1)
+
+
+class Taxonomies(BaseModel):
+    version: int
+    trajectory: list[TrajectoryStage] = Field(min_length=1)
+    strategies: list[InductionStrategy] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique_ids(self) -> "Taxonomies":
+        for group_name, items in (("trajectory", self.trajectory), ("strategies", self.strategies)):
+            ids = [x.id for x in items]
+            if len(ids) != len(set(ids)):
+                raise ValueError(f"duplicate ids in taxonomies.{group_name}")
+        return self
+
+
+def load_taxonomies(data_dir: Path = DATA_DIR) -> Taxonomies:
+    return Taxonomies(**_load_yaml(data_dir / "taxonomies.yaml"))
