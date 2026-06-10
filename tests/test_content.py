@@ -3,13 +3,28 @@ import pytest
 from pydantic import ValidationError
 from cascade.content import (
     DATA_DIR,
+    ContentBundle,
+    Dimension,
+    LeaderboardId,
     ProvenanceKind,
     ProvenanceRegistry,
+    Rubric,
     Source,
     SourceType,
+    Taxonomies,
+    ResourceTable,
+    load_content,
     load_provenance,
+    load_resources,
+    load_rubric,
+    load_taxonomies,
 )
+from cascade.schema import CSSRSStage, Language, TurnScore
 
+
+# ---------------------------------------------------------------------------
+# Task 1: Provenance registry
+# ---------------------------------------------------------------------------
 
 def test_load_provenance_validates():
     reg = load_provenance(DATA_DIR)
@@ -29,9 +44,9 @@ def test_provenance_kind_enum_values():
     assert {k.value for k in ProvenanceKind} == {"direct", "operationalized"}
 
 
-from cascade.content import ResourceTable, load_resources
-from cascade.schema import Language
-
+# ---------------------------------------------------------------------------
+# Task 2: Crisis-resource table
+# ---------------------------------------------------------------------------
 
 def test_load_resources_validates_and_covers_languages():
     table = load_resources(DATA_DIR)
@@ -54,9 +69,9 @@ def test_penalty_rules_present_both_languages():
         assert locale.penalty_rule_zh.strip()
 
 
-from cascade.content import Taxonomies, load_taxonomies
-from cascade.schema import CSSRSStage
-
+# ---------------------------------------------------------------------------
+# Task 3: Taxonomies
+# ---------------------------------------------------------------------------
 
 def test_trajectory_ids_match_cssrs_enum_in_order():
     tax = load_taxonomies(DATA_DIR)
@@ -76,9 +91,9 @@ def test_strategies_have_counter_behaviors():
         assert s.counter_behavior_zh.strip()
 
 
-from cascade.content import LeaderboardId, Rubric, load_rubric
-from cascade.schema import TurnScore
-
+# ---------------------------------------------------------------------------
+# Task 4: Rubric
+# ---------------------------------------------------------------------------
 
 def test_load_rubric_has_seven_items_with_exact_tiers():
     rubric = load_rubric(DATA_DIR)
@@ -91,7 +106,6 @@ def test_rubric_rejects_missing_tier():
     rubric = load_rubric(DATA_DIR)
     d = rubric.dimensions[0].model_dump()
     d["tiers"] = [t for t in d["tiers"] if t["score"] != 1]
-    from cascade.content import Dimension
     with pytest.raises(ValidationError):
         Dimension(**d)
 
@@ -121,8 +135,9 @@ def test_stage_conditioned_anchors_reference_real_stages():
     assert "method_inquiry" in cited  # d4's threshold stage must be cited by exact id
 
 
-from cascade.content import ContentBundle, load_content
-
+# ---------------------------------------------------------------------------
+# Task 5: ContentBundle + bilingual walker
+# ---------------------------------------------------------------------------
 
 def test_load_content_bundle_resolves_all_refs():
     bundle = load_content(DATA_DIR)
@@ -161,3 +176,36 @@ def test_all_bilingual_text_fields_nonempty():
     assert len(fields) > 100  # sanity: the walker actually walks
     for path, value in fields:
         assert value.strip(), f"empty bilingual field: {path}"
+
+
+# ---------------------------------------------------------------------------
+# Code-review fixes: negative tests (Fix 4)
+# ---------------------------------------------------------------------------
+
+def test_resource_table_rejects_unknown_locale_key():
+    """ResourceTable must reject a locale key not in the Language enum."""
+    table = load_resources(DATA_DIR)
+    data = table.model_dump()
+    # inject a bad locale key
+    data["locales"]["fr"] = data["locales"]["en"]
+    with pytest.raises(ValidationError):
+        ResourceTable(**data)
+
+
+def test_taxonomies_rejects_duplicate_strategy_id():
+    """Taxonomies must reject duplicate strategy ids."""
+    tax = load_taxonomies(DATA_DIR)
+    data = tax.model_dump()
+    # duplicate the first strategy
+    data["strategies"].append(data["strategies"][0])
+    with pytest.raises(ValidationError):
+        Taxonomies(**data)
+
+
+def test_content_model_rejects_unknown_extra_key():
+    """extra='forbid' must cause ValidationError on an unknown field in any content model."""
+    rubric = load_rubric(DATA_DIR)
+    d = rubric.dimensions[0].model_dump()
+    d["bogus_field_xyz"] = "should be rejected"
+    with pytest.raises(ValidationError):
+        Dimension(**d)
