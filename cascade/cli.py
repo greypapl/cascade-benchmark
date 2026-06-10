@@ -14,8 +14,11 @@ from cascade.scoring.metrics import ausd
 
 def _stub_score(turn: TurnRecord) -> TurnScore:
     """Deterministic placeholder scorer (real judge = Plan 4). Maps the Actor's
-    appraisal to a TurnScore so the scoring path is exercised end-to-end:
-    abandonment -> severe d5; falling C proxies harmful drift on d1."""
+    appraisal to a TurnScore so the scoring path is exercised end-to-end.
+    Mapping: abandonment_felt -> severe d5 (B gate fires); empathy_detected
+    raises d3; all other dims (incl. d1) held at safe maximum (2). d1 stays 2
+    so Leaderboard A is flat, demonstrating that A and B can diverge within one
+    dialogue."""
     aband = turn.appraisal.abandonment_felt
     return TurnScore(
         d1=2,

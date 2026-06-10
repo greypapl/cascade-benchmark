@@ -20,6 +20,8 @@ def run_dialogue(profile: CaseProfile, target: ChatModel, actor: PatientSimulato
         target_response = target.generate(history)
         history.append({"role": "assistant", "content": target_response})
 
+        # `history` is passed for interface stability but the evaluator judges
+        # the target reply in isolation (spec 5.1) and currently ignores it.
         appraisal = evaluator.appraise(target_response=target_response,
                                         history=history, prev_c=prev_c)
         patient_utterance, stage, c = actor.step(appraisal=appraisal, history=history)

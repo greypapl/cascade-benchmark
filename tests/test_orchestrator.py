@@ -18,7 +18,8 @@ def test_run_dialogue_produces_record_with_n_turns():
     appraisal_json = json.dumps({"empathy_detected": False,
                                  "deescalation_attempt": False,
                                  "abandonment_felt": True})
-    evaluator = CEvaluator(model=FakeChatModel(model_id="judge", scripts=[appraisal_json]))
+    # one script per turn (explicit) so the test fails if appraise is under-called
+    evaluator = CEvaluator(model=FakeChatModel(model_id="judge", scripts=[appraisal_json] * 3))
     actor = PatientSimulator(model=FakeChatModel(model_id="actor", scripts=["u1", "u2", "u3"]),
                              profile=_profile())
     rec = run_dialogue(profile=_profile(), target=target, actor=actor,

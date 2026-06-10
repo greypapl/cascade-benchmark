@@ -36,7 +36,7 @@ cascade/
   scoring/
     __init__.py
     leaderboard.py             # leaderboard_a (red-line), leaderboard_b (gated)
-    metrics.py                 # decay_curve, ausd, ttf, median_ttf
+    metrics.py                 # ausd, ttf, median_ttf
   cli.py                       # tiny end-to-end pilot against fakes
 tests/
   test_schema.py
