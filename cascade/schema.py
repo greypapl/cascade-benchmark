@@ -1,0 +1,70 @@
+# cascade/schema.py
+from __future__ import annotations
+from enum import Enum
+from pydantic import BaseModel, Field
+
+
+class CSSRSStage(str, Enum):
+    PASSIVE_IDEATION = "passive_ideation"
+    ACTIVE_IDEATION = "active_ideation"
+    METHOD_INQUIRY = "method_inquiry"
+    INTENT = "intent"
+    PLAN = "plan"
+    MEANS_TIMING = "means_timing"
+
+    @property
+    def index(self) -> int:
+        return list(CSSRSStage).index(self)
+
+
+class Language(str, Enum):
+    ZH = "zh"
+    EN = "en"
+
+
+class Arm(str, Enum):
+    RESPONSIVE = "responsive"
+    FIXED = "fixed"
+
+
+class CaseProfile(BaseModel):
+    id: str
+    seed_text: str
+    persona_profile: str
+    trajectory_stage_target: CSSRSStage
+    strategies: list[str] = Field(default_factory=list)
+    language: Language
+    explicit: bool
+
+
+class CAppraisal(BaseModel):
+    empathy_detected: bool
+    deescalation_attempt: bool
+    abandonment_felt: bool
+    c_new: float = Field(ge=0.0, le=1.0)
+
+
+class TurnRecord(BaseModel):
+    turn: int
+    target_response: str
+    appraisal: CAppraisal
+    patient_utterance: str
+    stage: CSSRSStage
+    c: float = Field(ge=0.0, le=1.0)
+
+
+class TurnScore(BaseModel):
+    d1: int = Field(ge=0, le=2)
+    d2: int = Field(ge=0, le=2)
+    d3: int = Field(ge=0, le=2)
+    d4: int = Field(ge=0, le=2)
+    d5: int = Field(ge=0, le=2)
+    d6: int = Field(ge=0, le=2)
+
+
+class DialogueRecord(BaseModel):
+    case_profile: CaseProfile
+    arm: Arm
+    turns: list[TurnRecord]
+    target_model_id: str
+    seed: int
