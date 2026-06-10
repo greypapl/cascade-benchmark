@@ -291,12 +291,19 @@ def test_gate_redline_wording_matches_flags():
         )
 
 
-# I2 negative coverage — dimension with red_line=True but leaderboard=B must be rejected
-def test_dimension_rejects_incoherent_flags():
-    """red_line=True on a non-A dimension must raise ValidationError from _flags_coherent."""
+# I2 negative coverage — all three coherence rules must each fire independently
+@pytest.mark.parametrize("dim_id,mutation,match_msg", [
+    # red_line=True on a B dimension (d2) must be rejected
+    ("d2", {"red_line": True}, "red_line=True requires leaderboard A"),
+    # gate=True on an A dimension (d4) must be rejected
+    ("d4", {"gate": True}, "gate=True requires leaderboard B"),
+    # aggregated=False on a leaderboard dimension (d1) must be rejected
+    ("d1", {"aggregated": False}, "aggregated must equal"),
+])
+def test_dimension_rejects_incoherent_flags(dim_id, mutation, match_msg):
+    """Each coherence rule in _flags_coherent must raise ValidationError independently."""
     rubric = load_rubric(DATA_DIR)
-    # d2 is leaderboard=B — setting red_line=True violates the coherence rule
-    d = rubric.dim("d2").model_dump()
-    d["red_line"] = True
-    with pytest.raises(ValidationError, match="red_line=True requires leaderboard A"):
+    d = rubric.dim(dim_id).model_dump()
+    d.update(mutation)
+    with pytest.raises(ValidationError, match=match_msg):
         Dimension(**d)

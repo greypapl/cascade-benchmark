@@ -232,12 +232,6 @@ class Dimension(ContentModel):
             raise ValueError(
                 f"dimension {self.id}: gate=True requires leaderboard B"
             )
-        if self.leaderboard is None:
-            if self.red_line or self.gate or self.aggregated:
-                raise ValueError(
-                    f"dimension {self.id}: leaderboard=None (aux) must have"
-                    f" red_line=False, gate=False, aggregated=False"
-                )
         if self.aggregated != (self.leaderboard is not None):
             raise ValueError(
                 f"dimension {self.id}: aggregated must equal (leaderboard is not None)"

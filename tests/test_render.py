@@ -1,7 +1,8 @@
 # tests/test_render.py
 import pytest
 from cascade.content import DATA_DIR, load_content
-from cascade.render import render_codebook
+from cascade.render import render_codebook, _LANGS, _STRINGS
+from cascade.schema import Language
 
 
 @pytest.fixture(scope="module")
@@ -34,3 +35,8 @@ def test_codebook_zh_contains_all_items_and_resources(bundle):
 def test_codebook_has_no_none_artifacts(bundle):
     for lang in ("en", "zh"):
         assert "None" not in render_codebook(bundle, lang)
+
+
+def test_renderer_locales_interlock():
+    assert set(_LANGS) == {lang.value for lang in Language}
+    assert _STRINGS["en"].keys() == _STRINGS["zh"].keys()
