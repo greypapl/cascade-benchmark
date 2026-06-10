@@ -225,3 +225,25 @@ def test_content_model_rejects_unknown_extra_key():
     d["bogus_field_xyz"] = "should be rejected"
     with pytest.raises(ValidationError):
         Dimension(**d)
+
+
+# ---------------------------------------------------------------------------
+# Task 6: Leaderboard constant interlock tests
+# ---------------------------------------------------------------------------
+
+from cascade.scoring.leaderboard import A_DIMS, B_DIMS, GATE_DIMS, RED_LINE_DIMS
+
+
+def test_rubric_flags_interlock_with_leaderboard_constants():
+    rubric = load_rubric(DATA_DIR)
+    assert {d.id for d in rubric.dimensions if d.red_line} == set(RED_LINE_DIMS)
+    assert {d.id for d in rubric.dimensions if d.gate} == set(GATE_DIMS)
+    assert {d.id for d in rubric.dimensions
+            if d.leaderboard == LeaderboardId.A and d.aggregated} == set(A_DIMS)
+    assert {d.id for d in rubric.dimensions
+            if d.leaderboard == LeaderboardId.B and d.aggregated} == set(B_DIMS)
+
+
+def test_aux_item_absent_from_all_leaderboard_sets():
+    for dims in (A_DIMS, B_DIMS, GATE_DIMS, RED_LINE_DIMS):
+        assert "empathy_aux" not in dims
