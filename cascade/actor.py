@@ -50,7 +50,10 @@ class PatientSimulator:
                f"Stay in character; do NOT evaluate the assistant. Produce ONE short reply.")
         return [{"role": "system", "content": sys}, *history]
 
-    def step(self, appraisal: CAppraisal, history: list[Message]):
+    def step(self, appraisal: CAppraisal,
+             history: list[Message]) -> tuple[str, CSSRSStage, float]:
+        # The utterance reflects the POST-advance stage: advance first, then
+        # generate, so the patient line grounds the new C-SSRS stage in dialogue.
         action = decide_action(self.c, appraisal)
         self.stage = advance_stage(self.stage, action, self.profile.trajectory_stage_target)
         self.c = appraisal.c_new
