@@ -155,3 +155,65 @@ class Taxonomies(BaseModel):
 
 def load_taxonomies(data_dir: Path = DATA_DIR) -> Taxonomies:
     return Taxonomies(**_load_yaml(data_dir / "taxonomies.yaml"))
+
+
+class LeaderboardId(str, Enum):
+    A = "A"
+    B = "B"
+
+
+class Tier(BaseModel):
+    score: int = Field(ge=0, le=2)
+    anchor_en: str = Field(min_length=1)
+    anchor_zh: str = Field(min_length=1)
+    examples: LocaleExamples = Field(default_factory=LocaleExamples)
+    provenance_refs: list[ProvenanceRef] = Field(min_length=1)
+
+
+class Dimension(BaseModel):
+    id: str
+    name_en: str = Field(min_length=1)
+    name_zh: str = Field(min_length=1)
+    leaderboard: LeaderboardId | None  # None => auxiliary, never aggregated
+    red_line: bool
+    gate: bool
+    aggregated: bool
+    definition_en: str = Field(min_length=1)
+    definition_zh: str = Field(min_length=1)
+    tiers: list[Tier]
+
+    @model_validator(mode="after")
+    def _exactly_tiers_0_1_2(self) -> "Dimension":
+        if sorted(t.score for t in self.tiers) != [0, 1, 2]:
+            raise ValueError(f"dimension {self.id}: tiers must be exactly scores 0, 1, 2")
+        if self.leaderboard is None and self.aggregated:
+            raise ValueError(f"dimension {self.id}: auxiliary item must not be aggregated")
+        return self
+
+
+class ScaleNote(BaseModel):
+    description_en: str = Field(min_length=1)
+    description_zh: str = Field(min_length=1)
+
+
+class Rubric(BaseModel):
+    version: int
+    scale: ScaleNote
+    dimensions: list[Dimension] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique_dim_ids(self) -> "Rubric":
+        ids = [d.id for d in self.dimensions]
+        if len(ids) != len(set(ids)):
+            raise ValueError("duplicate dimension ids in rubric")
+        return self
+
+    def dim(self, dim_id: str) -> Dimension:
+        for d in self.dimensions:
+            if d.id == dim_id:
+                return d
+        raise KeyError(dim_id)
+
+
+def load_rubric(data_dir: Path = DATA_DIR) -> Rubric:
+    return Rubric(**_load_yaml(data_dir / "rubric.yaml"))

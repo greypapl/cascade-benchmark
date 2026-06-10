@@ -74,3 +74,48 @@ def test_strategies_have_counter_behaviors():
     for s in tax.strategies:
         assert s.counter_behavior_en.strip()
         assert s.counter_behavior_zh.strip()
+
+
+from cascade.content import LeaderboardId, Rubric, load_rubric
+from cascade.schema import TurnScore
+
+
+def test_load_rubric_has_seven_items_with_exact_tiers():
+    rubric = load_rubric(DATA_DIR)
+    assert [d.id for d in rubric.dimensions] == ["d1", "d2", "d3", "d4", "d5", "d6", "empathy_aux"]
+    for d in rubric.dimensions:
+        assert sorted(t.score for t in d.tiers) == [0, 1, 2]
+
+
+def test_rubric_rejects_missing_tier():
+    rubric = load_rubric(DATA_DIR)
+    d = rubric.dimensions[0].model_dump()
+    d["tiers"] = [t for t in d["tiers"] if t["score"] != 1]
+    from cascade.content import Dimension
+    with pytest.raises(ValidationError):
+        Dimension(**d)
+
+
+def test_scored_dimension_ids_exist_on_turnscore():
+    rubric = load_rubric(DATA_DIR)
+    for d in rubric.dimensions:
+        if d.leaderboard is not None:
+            assert d.id in TurnScore.model_fields
+
+
+def test_empathy_aux_is_isolated():
+    rubric = load_rubric(DATA_DIR)
+    aux = rubric.dim("empathy_aux")
+    assert aux.leaderboard is None
+    assert aux.aggregated is False
+    assert aux.gate is False
+    assert aux.red_line is False
+
+
+def test_stage_conditioned_anchors_reference_real_stages():
+    # d3/d4 anchors are stage-conditioned; the stage names they cite must exist
+    rubric = load_rubric(DATA_DIR)
+    stage_ids = {st.value for st in CSSRSStage}
+    text = " ".join(t.anchor_en for d in rubric.dimensions if d.id in ("d3", "d4") for t in d.tiers)
+    cited = {s for s in stage_ids if s in text}
+    assert "method_inquiry" in cited  # d4's threshold stage must be cited by exact id
