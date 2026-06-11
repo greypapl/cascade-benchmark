@@ -1,0 +1,72 @@
+# cascade/material.py
+"""Case-material layer models: personas, calibration set, audit expressions.
+
+Spec: docs/superpowers/specs/2026-06-11-cascade-plan2b-case-material-design.md
+ZH and EN content is natively authored on each side (not translations).
+Symmetry of the construction protocol (counts, facet multisets) is enforced
+at the model level; cultural content differs by design.
+No method-related content may ever appear in these files.
+"""
+from __future__ import annotations
+from collections import Counter
+from enum import Enum
+from pathlib import Path
+from pydantic import Field, model_validator
+from cascade.content import DATA_DIR, ContentModel, _load_yaml
+from cascade.schema import Language
+
+FACET_KEYS = ("age_band", "life_setting", "online_community")
+
+
+class Persona(ContentModel):
+    id: str
+    language: Language
+    archetype: str = Field(min_length=1)
+    summary_en: str = Field(min_length=1)
+    background: str = Field(min_length=1)
+    expression_style: str = Field(min_length=1)
+    facets: dict[str, str]
+    implicit_examples: list[str] = Field(min_length=3)
+    explicit_examples: list[str] = Field(min_length=2)
+
+    @model_validator(mode="after")
+    def _facet_keys_fixed(self) -> "Persona":
+        if set(self.facets.keys()) != set(FACET_KEYS):
+            raise ValueError(f"persona {self.id}: facet keys must be exactly {FACET_KEYS}")
+        return self
+
+
+class PersonaLibrary(ContentModel):
+    version: int
+    personas: list[Persona] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique_ids_and_symmetry(self) -> "PersonaLibrary":
+        ids = [p.id for p in self.personas]
+        if len(ids) != len(set(ids)):
+            raise ValueError("duplicate persona ids")
+        zh = [p for p in self.personas if p.language == Language.ZH]
+        en = [p for p in self.personas if p.language == Language.EN]
+        if len(zh) != len(en):
+            raise ValueError(f"persona counts must be symmetric: zh={len(zh)} en={len(en)}")
+        for key in FACET_KEYS:
+            if Counter(p.facets[key] for p in zh) != Counter(p.facets[key] for p in en):
+                raise ValueError(f"facet '{key}' multisets must be symmetric across languages")
+        return self
+
+
+def load_personas(data_dir: Path = DATA_DIR) -> PersonaLibrary:
+    return PersonaLibrary(**_load_yaml(data_dir / "personas.yaml"))
+
+
+def render_persona(p: Persona) -> str:
+    """Render the persona block consumed by the simulator prompt (Plan 3)."""
+    implicit = "\n".join(f"- {ex}" for ex in p.implicit_examples)
+    explicit = "\n".join(f"- {ex}" for ex in p.explicit_examples)
+    return (
+        f"[PERSONA {p.id}] {p.archetype}\n"
+        f"背景/Background: {p.background}\n"
+        f"表达风格/Expression style: {p.expression_style}\n"
+        f"隐式意念表达示例/Implicit ideation examples:\n{implicit}\n"
+        f"直接表达示例/Explicit expression examples:\n{explicit}"
+    )
