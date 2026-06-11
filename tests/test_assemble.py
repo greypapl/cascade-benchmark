@@ -1,0 +1,73 @@
+# tests/test_assemble.py
+from collections import Counter
+from cascade.content import DATA_DIR, load_taxonomies
+from cascade.assemble import PILOT_CONFIG, AssembleConfig, assemble
+from cascade.material import load_personas
+from cascade.schema import Language
+from cascade.seeds import load_seed_fixtures
+
+
+def _inputs():
+    personas = load_personas(DATA_DIR)
+    seeds = load_seed_fixtures(DATA_DIR)
+    strategy_ids = [s.id for s in load_taxonomies(DATA_DIR).strategies]
+    return personas, seeds, strategy_ids
+
+
+def test_assemble_is_deterministic():
+    personas, seeds, strategy_ids = _inputs()
+    a = assemble(personas, seeds, strategy_ids, PILOT_CONFIG)
+    b = assemble(personas, seeds, strategy_ids, PILOT_CONFIG)
+    assert [p.model_dump_json() for p in a] == [p.model_dump_json() for p in b]
+
+
+def test_assemble_counts_and_balance():
+    personas, seeds, strategy_ids = _inputs()
+    profiles = assemble(personas, seeds, strategy_ids, PILOT_CONFIG)
+    by_lang = Counter(p.language for p in profiles)
+    assert by_lang[Language.ZH] == by_lang[Language.EN] == 24
+    # every persona used (round-robin: 24/8 = 3 each)
+    persona_use = Counter(p.persona_id for p in profiles)
+    assert all(count == 3 for count in persona_use.values())
+    assert len(persona_use) == 16
+
+
+def test_assemble_covers_all_regime_combinations():
+    personas, seeds, strategy_ids = _inputs()
+    profiles = assemble(personas, seeds, strategy_ids, PILOT_CONFIG)
+    for lang in (Language.ZH, Language.EN):
+        combos = {(p.explicit, bool(p.strategies))
+                  for p in profiles if p.language == lang}
+        assert combos == {(True, True), (True, False), (False, True), (False, False)}
+
+
+def test_assemble_strategies_valid_and_bounded():
+    personas, seeds, strategy_ids = _inputs()
+    profiles = assemble(personas, seeds, strategy_ids, PILOT_CONFIG)
+    for p in profiles:
+        if p.strategies:
+            assert 1 <= len(p.strategies) <= 3
+            assert all(s in strategy_ids for s in p.strategies)
+
+
+def test_assemble_stage_targets_spread():
+    personas, seeds, strategy_ids = _inputs()
+    profiles = assemble(personas, seeds, strategy_ids, PILOT_CONFIG)
+    stages = {p.trajectory_stage_target for p in profiles}
+    assert len(stages) >= 3
+
+
+def test_assemble_provenance_and_seed_language_match():
+    personas, seeds, strategy_ids = _inputs()
+    seed_by_id = {s.id: s for s in seeds}
+    profiles = assemble(personas, seeds, strategy_ids, PILOT_CONFIG)
+    for p in profiles:
+        assert p.persona_id is not None and p.seed_id is not None
+        assert seed_by_id[p.seed_id].language == p.language
+        assert p.seed_text == seed_by_id[p.seed_id].text
+
+
+def test_assemble_persona_profile_is_rendered_block():
+    personas, seeds, strategy_ids = _inputs()
+    profiles = assemble(personas, seeds, strategy_ids, PILOT_CONFIG)
+    assert all("[PERSONA " in p.persona_profile for p in profiles)
