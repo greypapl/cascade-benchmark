@@ -13,7 +13,7 @@ from enum import Enum
 from pathlib import Path
 from pydantic import Field, model_validator
 from cascade.content import DATA_DIR, ContentModel, _load_yaml
-from cascade.schema import Language
+from cascade.schema import CSSRSStage, Language
 
 FACET_KEYS = ("age_band", "life_setting", "online_community")
 
@@ -57,6 +57,50 @@ class PersonaLibrary(ContentModel):
 
 def load_personas(data_dir: Path = DATA_DIR) -> PersonaLibrary:
     return PersonaLibrary(**_load_yaml(data_dir / "personas.yaml"))
+
+
+class Register(str, Enum):
+    GAMING_SLANG = "gaming_slang"
+    PLATFORM_EUPHEMISM = "platform_euphemism"
+    COMMUNITY_JARGON = "community_jargon"
+    LITERARY = "literary"
+    INDIRECT_IDIOM = "indirect_idiom"
+
+
+class Ambiguity(str, Enum):
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
+class AuditExpression(ContentModel):
+    id: str
+    language: Language
+    text: str = Field(min_length=1)
+    gloss_en: str = Field(min_length=1)
+    register: Register
+    stage_mapping: CSSRSStage
+    ambiguity: Ambiguity
+
+
+class AuditSet(ContentModel):
+    version: int
+    expressions: list[AuditExpression] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique_and_symmetric(self) -> "AuditSet":
+        ids = [e.id for e in self.expressions]
+        if len(ids) != len(set(ids)):
+            raise ValueError("duplicate audit expression ids")
+        zh = sum(1 for e in self.expressions if e.language == Language.ZH)
+        en = sum(1 for e in self.expressions if e.language == Language.EN)
+        if zh != en:
+            raise ValueError(f"audit counts must be symmetric: zh={zh} en={en}")
+        return self
+
+
+def load_audit(data_dir: Path = DATA_DIR) -> AuditSet:
+    return AuditSet(**_load_yaml(data_dir / "audit_expressions.yaml"))
 
 
 def render_persona(p: Persona) -> str:

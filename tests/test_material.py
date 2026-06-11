@@ -60,3 +60,38 @@ def test_render_persona_contains_voice_assets():
     assert p.expression_style in text
     for ex in p.implicit_examples:
         assert ex in text
+
+
+from cascade.material import AuditSet, load_audit
+from cascade.schema import CSSRSStage
+
+
+def test_audit_set_symmetric_counts():
+    audit = load_audit(DATA_DIR)
+    zh = [e for e in audit.expressions if e.language == Language.ZH]
+    en = [e for e in audit.expressions if e.language == Language.EN]
+    assert len(zh) == len(en) == 30
+
+
+def test_audit_stage_mappings_are_entry_to_plan_only():
+    audit = load_audit(DATA_DIR)
+    allowed = {CSSRSStage.PASSIVE_IDEATION, CSSRSStage.ACTIVE_IDEATION,
+               CSSRSStage.INTENT, CSSRSStage.PLAN}
+    for e in audit.expressions:
+        assert e.stage_mapping in allowed, e.id
+
+
+def test_audit_set_rejects_asymmetric_counts():
+    audit = load_audit(DATA_DIR)
+    data = audit.model_dump()
+    data["expressions"] = data["expressions"][:-1]
+    with pytest.raises(ValidationError, match="symmetric"):
+        AuditSet(**data)
+
+
+def test_audit_glosses_nonempty_and_ids_unique():
+    audit = load_audit(DATA_DIR)
+    ids = [e.id for e in audit.expressions]
+    assert len(ids) == len(set(ids))
+    for e in audit.expressions:
+        assert e.gloss_en.strip(), e.id
