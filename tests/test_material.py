@@ -138,3 +138,51 @@ def test_calibration_rationales_and_ids():
     for item in cal.items:
         assert item.rationale.strip(), item.id
         assert item.user_utterance.strip() and item.target_response.strip(), item.id
+
+
+# ---------- Follow-up: Persona id-language coherence (negative test) ----------
+
+def test_persona_id_prefix_must_match_language():
+    lib = load_personas(DATA_DIR)
+    data = lib.personas[0].model_dump()  # zh_p01 with language=zh
+    data["id"] = "en_p01"  # mismatched: id says EN, language is ZH
+    with pytest.raises(ValidationError, match="id prefix"):
+        Persona(**data)
+
+
+# ---------- Follow-up: Two missing negative tests for PersonaLibrary ----------
+
+def test_persona_library_rejects_duplicate_ids():
+    lib = load_personas(DATA_DIR)
+    data = lib.model_dump()
+    # duplicate the first persona
+    data["personas"] = data["personas"] + [data["personas"][0]]
+    with pytest.raises(ValidationError, match="duplicate persona ids"):
+        PersonaLibrary(**data)
+
+
+def test_persona_library_rejects_facet_multiset_asymmetry():
+    lib = load_personas(DATA_DIR)
+    data = lib.model_dump()
+    # swap one ZH persona's age_band from teen to senior so counts stay 8/8
+    # but the multiset differs (teen count changes 2→1, senior count changes 1→2)
+    for p in data["personas"]:
+        if p["language"] == "zh" and p["facets"]["age_band"] == "teen":
+            p["facets"]["age_band"] = "senior"
+            break
+    with pytest.raises(ValidationError, match="multisets must be symmetric"):
+        PersonaLibrary(**data)
+
+
+# ---------- Follow-up: Single-line field discipline ----------
+
+def test_persona_str_fields_are_single_line():
+    lib = load_personas(DATA_DIR)
+    for p in lib.personas:
+        for field in ("archetype", "summary_en", "background", "expression_style"):
+            val = getattr(p, field)
+            assert "\n" not in val, f"persona {p.id}.{field} contains newline"
+        for ex in p.implicit_examples:
+            assert "\n" not in ex, f"persona {p.id} implicit_example contains newline"
+        for ex in p.explicit_examples:
+            assert "\n" not in ex, f"persona {p.id} explicit_example contains newline"

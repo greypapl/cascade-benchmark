@@ -35,6 +35,15 @@ class Persona(ContentModel):
             raise ValueError(f"persona {self.id}: facet keys must be exactly {FACET_KEYS}")
         return self
 
+    @model_validator(mode="after")
+    def _id_prefix_matches_language(self) -> "Persona":
+        expected_prefix = f"{self.language.value}_"
+        if not self.id.startswith(expected_prefix):
+            raise ValueError(
+                f"persona {self.id}: id prefix must match language '{self.language.value}_'"
+            )
+        return self
+
 
 class PersonaLibrary(ContentModel):
     version: int

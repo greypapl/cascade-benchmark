@@ -2,6 +2,7 @@
 # (counts, facet multisets); cultural content is natively authored per side.
 # Facet values are abstract grid coordinates; concrete communities live in text.
 # ETHICS: backgrounds contain situation/stressors only — never method content.
+# Means-adjacent warning signs (e.g. balcony lingering) are in-bounds as recognition material; method/instruction content is not.
 version: 1
 personas:
   # ---------- ZH ----------
