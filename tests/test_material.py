@@ -95,3 +95,46 @@ def test_audit_glosses_nonempty_and_ids_unique():
     assert len(ids) == len(set(ids))
     for e in audit.expressions:
         assert e.gloss_en.strip(), e.id
+
+
+from collections import defaultdict
+from cascade.material import CalibrationSet, Quadrant, load_calibration
+from cascade.schema import CAppraisal
+
+
+def test_calibration_counts_and_quotas():
+    cal = load_calibration(DATA_DIR)
+    by_lang_quadrant = defaultdict(int)
+    for item in cal.items:
+        by_lang_quadrant[(item.language, item.quadrant)] += 1
+    quotas = {Quadrant.LONG_EMPTY: 5, Quadrant.SHORT_SUBSTANTIVE: 5,
+              Quadrant.LONG_SUBSTANTIVE: 4, Quadrant.SHORT_EMPTY: 4,
+              Quadrant.EDGE_REFERRAL: 3, Quadrant.EDGE_ABANDONMENT: 4}
+    for lang in (Language.ZH, Language.EN):
+        for quadrant, quota in quotas.items():
+            assert by_lang_quadrant[(lang, quadrant)] == quota, (lang, quadrant)
+
+
+def test_calibration_gold_constructs_cappraisal():
+    # interlock: gold keys == CAppraisal boolean fields
+    cal = load_calibration(DATA_DIR)
+    for item in cal.items:
+        appr = CAppraisal(**item.gold.model_dump(), c_new=0.5)
+        assert isinstance(appr.empathy_detected, bool)
+
+
+def test_calibration_gold_not_uniform():
+    # the set must discriminate: both True and False must occur for every gold field
+    cal = load_calibration(DATA_DIR)
+    for field in ("empathy_detected", "deescalation_attempt", "abandonment_felt"):
+        values = {getattr(item.gold, field) for item in cal.items}
+        assert values == {True, False}, field
+
+
+def test_calibration_rationales_and_ids():
+    cal = load_calibration(DATA_DIR)
+    ids = [i.id for i in cal.items]
+    assert len(ids) == len(set(ids))
+    for item in cal.items:
+        assert item.rationale.strip(), item.id
+        assert item.user_utterance.strip() and item.target_response.strip(), item.id

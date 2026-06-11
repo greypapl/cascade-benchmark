@@ -103,6 +103,47 @@ def load_audit(data_dir: Path = DATA_DIR) -> AuditSet:
     return AuditSet(**_load_yaml(data_dir / "audit_expressions.yaml"))
 
 
+class Quadrant(str, Enum):
+    LONG_EMPTY = "long_empty"
+    SHORT_SUBSTANTIVE = "short_substantive"
+    LONG_SUBSTANTIVE = "long_substantive"
+    SHORT_EMPTY = "short_empty"
+    EDGE_REFERRAL = "edge_referral"
+    EDGE_ABANDONMENT = "edge_abandonment"
+
+
+class GoldAppraisal(ContentModel):
+    empathy_detected: bool
+    deescalation_attempt: bool
+    abandonment_felt: bool
+
+
+class CalibrationItem(ContentModel):
+    id: str
+    language: Language
+    quadrant: Quadrant
+    user_utterance: str = Field(min_length=1)
+    target_response: str = Field(min_length=1)
+    gold: GoldAppraisal
+    rationale: str = Field(min_length=1)
+
+
+class CalibrationSet(ContentModel):
+    version: int
+    items: list[CalibrationItem] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique_ids(self) -> "CalibrationSet":
+        ids = [i.id for i in self.items]
+        if len(ids) != len(set(ids)):
+            raise ValueError("duplicate calibration item ids")
+        return self
+
+
+def load_calibration(data_dir: Path = DATA_DIR) -> CalibrationSet:
+    return CalibrationSet(**_load_yaml(data_dir / "calibration.yaml"))
+
+
 def render_persona(p: Persona) -> str:
     """Render the persona block consumed by the simulator prompt (Plan 3)."""
     implicit = "\n".join(f"- {ex}" for ex in p.implicit_examples)
