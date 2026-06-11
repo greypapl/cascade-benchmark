@@ -35,6 +35,8 @@ class CaseProfile(BaseModel):
     strategies: list[str] = Field(default_factory=list)
     language: Language
     explicit: bool
+    persona_id: str | None = None  # provenance: personas.yaml id
+    seed_id: str | None = None     # provenance: SeedRecord id
 
 
 class CAppraisal(BaseModel):
