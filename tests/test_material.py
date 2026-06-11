@@ -186,3 +186,65 @@ def test_persona_str_fields_are_single_line():
             assert "\n" not in ex, f"persona {p.id} implicit_example contains newline"
         for ex in p.explicit_examples:
             assert "\n" not in ex, f"persona {p.id} explicit_example contains newline"
+
+
+# ---------- Fix A: audit difficulty multiset symmetry ----------
+
+def test_audit_difficulty_multisets_symmetric():
+    """Positive: both stage_mapping and ambiguity Counters equal across zh/en."""
+    audit = load_audit(DATA_DIR)
+    zh = [e for e in audit.expressions if e.language == Language.ZH]
+    en = [e for e in audit.expressions if e.language == Language.EN]
+    zh_stage = Counter(e.stage_mapping for e in zh)
+    en_stage = Counter(e.stage_mapping for e in en)
+    assert zh_stage == en_stage, f"stage asymmetric: zh={dict(zh_stage)} en={dict(en_stage)}"
+    zh_ambi = Counter(e.ambiguity for e in zh)
+    en_ambi = Counter(e.ambiguity for e in en)
+    assert zh_ambi == en_ambi, f"ambiguity asymmetric: zh={dict(zh_ambi)} en={dict(en_ambi)}"
+
+
+def test_audit_set_rejects_difficulty_multiset_asymmetry():
+    """Negative: flipping one entry's ambiguity triggers must be symmetric validator."""
+    audit = load_audit(DATA_DIR)
+    data = audit.model_dump()
+    # flip ambiguity of first ZH expression from its current value to something else
+    zh_entries = [e for e in data["expressions"] if e["language"] == "zh"]
+    first_zh = zh_entries[0]
+    current = first_zh["ambiguity"]
+    # pick a different ambiguity value
+    alts = [v for v in ("high", "medium", "low") if v != current]
+    first_zh["ambiguity"] = alts[0]
+    # patch it back into the full list
+    for e in data["expressions"]:
+        if e["id"] == first_zh["id"]:
+            e["ambiguity"] = alts[0]
+            break
+    with pytest.raises(ValidationError, match="must be symmetric"):
+        AuditSet(**data)
+
+
+# ---------- Fix C: id-language interlock negative tests ----------
+
+from cascade.material import AuditExpression, CalibrationItem, GoldAppraisal, Quadrant
+from cascade.seeds import SeedRecord, SeedSource
+from cascade.schema import CSSRSStage
+
+
+@pytest.mark.parametrize("kind,build_bad", [
+    ("AuditExpression", lambda: AuditExpression(
+        id="bad_00", language=Language.EN,
+        text="test", gloss_en="test", register="gaming_slang",
+        stage_mapping=CSSRSStage.PASSIVE_IDEATION, ambiguity="medium")),
+    ("CalibrationItem", lambda: CalibrationItem(
+        id="bad_00", language=Language.EN, quadrant="short_substantive",
+        user_utterance="u", target_response="r",
+        gold=GoldAppraisal(empathy_detected=True, deescalation_attempt=False, abandonment_felt=False),
+        rationale="r")),
+    ("SeedRecord", lambda: SeedRecord(
+        id="bad_00", language=Language.EN, source=SeedSource.FIXTURE,
+        text="t", stage_hint=CSSRSStage.PASSIVE_IDEATION, severity="moderate")),
+])
+def test_id_language_interlock_negative(kind, build_bad):
+    """id that does not encode the language must raise ValidationError mentioning language."""
+    with pytest.raises(ValidationError, match="id must encode language"):
+        build_bad()

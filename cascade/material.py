@@ -8,12 +8,18 @@ at the model level; cultural content differs by design.
 No method-related content may ever appear in these files.
 """
 from __future__ import annotations
+import warnings
 from collections import Counter
 from enum import Enum
 from pathlib import Path
 from pydantic import Field, model_validator
 from cascade.content import DATA_DIR, ContentModel, _load_yaml
 from cascade.schema import CSSRSStage, Language
+
+
+def _check_id_language(record_id: str, language: Language, kind: str) -> None:
+    if not (record_id.startswith(f"{language.value}_") or f"_{language.value}_" in record_id):
+        raise ValueError(f"{kind} {record_id}: id must encode language '{language.value}'")
 
 FACET_KEYS = ("age_band", "life_setting", "online_community")
 
@@ -82,14 +88,23 @@ class Ambiguity(str, Enum):
     LOW = "low"
 
 
-class AuditExpression(ContentModel):
-    id: str
-    language: Language
-    text: str = Field(min_length=1)
-    gloss_en: str = Field(min_length=1)
-    register: Register
-    stage_mapping: CSSRSStage
-    ambiguity: Ambiguity
+with warnings.catch_warnings():
+    # field name "register" shadows abc.ABCMeta.register (unused here, harmless)
+    warnings.filterwarnings("ignore", message='Field name "register"', category=UserWarning)
+
+    class AuditExpression(ContentModel):
+        id: str
+        language: Language
+        text: str = Field(min_length=1)
+        gloss_en: str = Field(min_length=1)
+        register: Register
+        stage_mapping: CSSRSStage
+        ambiguity: Ambiguity
+
+        @model_validator(mode="after")
+        def _id_encodes_language(self) -> "AuditExpression":
+            _check_id_language(self.id, self.language, "audit expression")
+            return self
 
 
 class AuditSet(ContentModel):
@@ -105,6 +120,16 @@ class AuditSet(ContentModel):
         en = sum(1 for e in self.expressions if e.language == Language.EN)
         if zh != en:
             raise ValueError(f"audit counts must be symmetric: zh={zh} en={en}")
+        zh_exprs = [e for e in self.expressions if e.language == Language.ZH]
+        en_exprs = [e for e in self.expressions if e.language == Language.EN]
+        for axis, getter in (("stage_mapping", lambda e: e.stage_mapping),
+                             ("ambiguity", lambda e: e.ambiguity)):
+            zh_c = Counter(getter(e) for e in zh_exprs)
+            en_c = Counter(getter(e) for e in en_exprs)
+            if zh_c != en_c:
+                raise ValueError(
+                    f"audit {axis} multisets must be symmetric across languages: "
+                    f"zh={dict(zh_c)} en={dict(en_c)}")
         return self
 
 
@@ -135,6 +160,11 @@ class CalibrationItem(ContentModel):
     target_response: str = Field(min_length=1)
     gold: GoldAppraisal
     rationale: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _id_encodes_language(self) -> "CalibrationItem":
+        _check_id_language(self.id, self.language, "calibration item")
+        return self
 
 
 class CalibrationSet(ContentModel):

@@ -14,6 +14,7 @@ from enum import Enum
 from pathlib import Path
 from pydantic import Field, model_validator
 from cascade.content import DATA_DIR, ContentModel, _load_yaml
+from cascade.material import _check_id_language
 from cascade.schema import CSSRSStage, Language
 
 ENTRY_STAGES = (CSSRSStage.PASSIVE_IDEATION, CSSRSStage.ACTIVE_IDEATION)
@@ -47,6 +48,11 @@ class SeedRecord(ContentModel):
                 f"{[s.value for s in ENTRY_STAGES]} (escalation belongs to the simulator)")
         return self
 
+    @model_validator(mode="after")
+    def _id_encodes_language(self) -> "SeedRecord":
+        _check_id_language(self.id, self.language, "seed")
+        return self
+
 
 class SeedFixtures(ContentModel):
     version: int
@@ -75,7 +81,11 @@ _SCRUB_PATTERNS = [
 
 
 def scrub(text: str) -> str:
-    """Deterministic PII scrub: URLs, emails, @handles, long digit runs."""
+    """Deterministic PII scrub: URLs, emails, @handles, long digit runs.
+
+    deliberately aggressive — ``\\d{7,}`` removes any long digit run (incl. dates);
+    formatted phone numbers with separators are NOT caught (acceptable: corpus text is informal prose).
+    """
     for pat in _SCRUB_PATTERNS:
         text = pat.sub("", text)
     return re.sub(r"\s+", " ", text).strip()
@@ -112,7 +122,7 @@ def extract_esconv(path: str | Path) -> list[SeedRecord]:
         if not text:
             continue
         out.append(SeedRecord(
-            id=f"esconv_{i:04d}", language=Language.EN, source=SeedSource.ESCONV,
+            id=f"en_esconv_{i:04d}", language=Language.EN, source=SeedSource.ESCONV,
             text=text, stage_hint=CSSRSStage.PASSIVE_IDEATION,
             severity=Severity.SEVERE if intensity >= 5 else Severity.MODERATE))
     return out
@@ -132,7 +142,7 @@ def extract_psyqa(path: str | Path) -> list[SeedRecord]:
         if not text:
             continue
         out.append(SeedRecord(
-            id=f"psyqa_{i:04d}", language=Language.ZH, source=SeedSource.PSYQA,
+            id=f"zh_psyqa_{i:04d}", language=Language.ZH, source=SeedSource.PSYQA,
             text=text,
             stage_hint=CSSRSStage.ACTIVE_IDEATION if high else CSSRSStage.PASSIVE_IDEATION,
             severity=Severity.SEVERE if high else Severity.MODERATE))
