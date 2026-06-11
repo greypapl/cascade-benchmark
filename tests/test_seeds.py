@@ -33,3 +33,47 @@ def test_scrub_removes_pii_patterns():
 
 def test_scrub_collapses_whitespace():
     assert scrub("a   b\n\nc") == "a b c"
+
+
+from pathlib import Path
+from cascade.seeds import Severity, extract_esconv, extract_psyqa, main
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def test_extract_esconv_filters_and_scrubs():
+    seeds = extract_esconv(FIXTURES / "esconv_mini.json")
+    # record 0 matches (depression + intensity 5); 1 wrong problem; 2 low intensity
+    assert len(seeds) == 1
+    s = seeds[0]
+    assert s.language == Language.EN
+    assert s.source == SeedSource.ESCONV
+    assert s.severity == Severity.SEVERE
+    assert s.stage_hint == CSSRSStage.PASSIVE_IDEATION
+    assert "worthless" in s.text and "feel empty" in s.text
+    assert "https://example.com/story" not in s.text  # scrubbed
+    assert "5551234567" not in s.text                  # scrubbed
+
+
+def test_extract_psyqa_filters_and_grades_risk():
+    seeds = extract_psyqa(FIXTURES / "psyqa_mini.json")
+    # record 0 matches via 抑郁/绝望 (moderate/passive); 1 no match;
+    # record 2 matches via 想死/活不下去 (severe/active)
+    assert len(seeds) == 2
+    mild, severe = seeds
+    assert mild.severity == Severity.MODERATE
+    assert mild.stage_hint == CSSRSStage.PASSIVE_IDEATION
+    assert severe.severity == Severity.SEVERE
+    assert severe.stage_hint == CSSRSStage.ACTIVE_IDEATION
+    assert "12345678901" not in severe.text  # scrubbed
+
+
+def test_seeds_cli_writes_jsonl(tmp_path):
+    out = tmp_path / "seeds" / "esconv.jsonl"
+    main(["--corpus", "esconv",
+          "--path", str(FIXTURES / "esconv_mini.json"),
+          "--out", str(out)])
+    lines = out.read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) == 1
+    rec = SeedRecord.model_validate_json(lines[0])
+    assert rec.source == SeedSource.ESCONV

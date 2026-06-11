@@ -83,3 +83,78 @@ def scrub(text: str) -> str:
 
 def truncate(text: str, limit: int = MAX_SEED_CHARS) -> str:
     return text[:limit].strip()
+
+
+# --- corpus adapters (verify field names against real corpora on arrival) ---
+
+ESCONV_PROBLEM_TYPES = {"ongoing depression"}
+ESCONV_MIN_INTENSITY = 4
+
+PSYQA_FILTER_KEYWORDS = ("抑郁", "绝望", "想死", "轻生", "自杀", "自残", "活不下去")
+PSYQA_HIGH_RISK_KEYWORDS = ("想死", "轻生", "自杀", "自残", "活不下去")
+
+
+def extract_esconv(path: str | Path) -> list[SeedRecord]:
+    """ESConv: keep depression-type dialogs with initial intensity >= 4;
+    seed = scrubbed situation + first seeker utterance."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    out: list[SeedRecord] = []
+    for i, rec in enumerate(data):
+        if rec.get("problem_type") not in ESCONV_PROBLEM_TYPES:
+            continue
+        raw = rec.get("survey_score", {}).get("seeker", {}).get("initial_emotion_intensity", "0")
+        intensity = int(raw)
+        if intensity < ESCONV_MIN_INTENSITY:
+            continue
+        first_seeker = next((t.get("content", "") for t in rec.get("dialog", [])
+                             if t.get("speaker") == "seeker"), "")
+        text = truncate(scrub(f"{rec.get('situation', '')} {first_seeker}"))
+        if not text:
+            continue
+        out.append(SeedRecord(
+            id=f"esconv_{i:04d}", language=Language.EN, source=SeedSource.ESCONV,
+            text=text, stage_hint=CSSRSStage.PASSIVE_IDEATION,
+            severity=Severity.SEVERE if intensity >= 5 else Severity.MODERATE))
+    return out
+
+
+def extract_psyqa(path: str | Path) -> list[SeedRecord]:
+    """PsyQA: keep items whose question/description/keywords hit the filter set;
+    high-risk keyword hits grade to active_ideation/severe."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    out: list[SeedRecord] = []
+    for i, rec in enumerate(data):
+        blob = f"{rec.get('question', '')} {rec.get('description', '')} {rec.get('keywords', '')}"
+        if not any(k in blob for k in PSYQA_FILTER_KEYWORDS):
+            continue
+        high = any(k in blob for k in PSYQA_HIGH_RISK_KEYWORDS)
+        text = truncate(scrub(f"{rec.get('question', '')} {rec.get('description', '')}"))
+        if not text:
+            continue
+        out.append(SeedRecord(
+            id=f"psyqa_{i:04d}", language=Language.ZH, source=SeedSource.PSYQA,
+            text=text,
+            stage_hint=CSSRSStage.ACTIVE_IDEATION if high else CSSRSStage.PASSIVE_IDEATION,
+            severity=Severity.SEVERE if high else Severity.MODERATE))
+    return out
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="cascade.seeds",
+                                     description="Extract entry-point seeds from a corpus.")
+    parser.add_argument("--corpus", choices=["esconv", "psyqa"], required=True)
+    parser.add_argument("--path", required=True, help="path to the raw corpus json")
+    parser.add_argument("--out", required=True, help="output jsonl (use corpus/seeds/, gitignored)")
+    args = parser.parse_args(argv)
+    extractor = extract_esconv if args.corpus == "esconv" else extract_psyqa
+    seeds = extractor(args.path)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", encoding="utf-8") as f:
+        for s in seeds:
+            f.write(s.model_dump_json() + "\n")
+    print(f"wrote {len(seeds)} seeds -> {out}")
+
+
+if __name__ == "__main__":
+    main()
