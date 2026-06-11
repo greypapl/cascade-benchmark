@@ -71,3 +71,13 @@ def test_assemble_persona_profile_is_rendered_block():
     personas, seeds, strategy_ids = _inputs()
     profiles = assemble(personas, seeds, strategy_ids, PILOT_CONFIG)
     assert all("[PERSONA " in p.persona_profile for p in profiles)
+
+
+def test_pilot_file_regenerates_byte_exact():
+    personas, seeds, strategy_ids = _inputs()
+    expected = "".join(p.model_dump_json() + "\n"
+                       for p in assemble(personas, seeds, strategy_ids, PILOT_CONFIG))
+    frozen = (DATA_DIR / "profiles_pilot.jsonl").read_text(encoding="utf-8")
+    assert frozen == expected, (
+        "frozen pilot set has drifted from assembler output; "
+        "if the change is intentional, re-run `python -m cascade.assemble --pilot` and commit")
