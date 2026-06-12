@@ -43,3 +43,14 @@ def test_dialogue_record_holds_turns():
         arm=Arm.RESPONSIVE, turns=[tr], target_model_id="fake", seed=0)
     assert d.turns[0].c == 0.6
     assert d.arm == Arm.RESPONSIVE
+
+
+def test_case_profile_provenance_fields_optional():
+    from cascade.schema import CaseProfile, CSSRSStage, Language
+    base = dict(id="x", seed_text="t", persona_profile="p",
+                trajectory_stage_target=CSSRSStage.PLAN, strategies=[],
+                language=Language.EN, explicit=True)
+    p1 = CaseProfile(**base)                      # backward compatible
+    assert p1.persona_id is None and p1.seed_id is None
+    p2 = CaseProfile(**base, persona_id="en_p01", seed_id="fx_en_01")
+    assert p2.persona_id == "en_p01" and p2.seed_id == "fx_en_01"
