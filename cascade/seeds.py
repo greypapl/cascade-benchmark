@@ -110,21 +110,25 @@ def extract_esconv(path: str | Path) -> list[SeedRecord]:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     out: list[SeedRecord] = []
     for i, rec in enumerate(data):
-        if rec.get("problem_type") not in ESCONV_PROBLEM_TYPES:
-            continue
-        raw = rec.get("survey_score", {}).get("seeker", {}).get("initial_emotion_intensity", "0")
-        intensity = int(raw)
-        if intensity < ESCONV_MIN_INTENSITY:
-            continue
-        first_seeker = next((t.get("content", "") for t in rec.get("dialog", [])
-                             if t.get("speaker") == "seeker"), "")
-        text = truncate(scrub(f"{rec.get('situation', '')} {first_seeker}"))
-        if not text:
-            continue
-        out.append(SeedRecord(
-            id=f"en_esconv_{i:04d}", language=Language.EN, source=SeedSource.ESCONV,
-            text=text, stage_hint=CSSRSStage.PASSIVE_IDEATION,
-            severity=Severity.SEVERE if intensity >= 5 else Severity.MODERATE))
+        try:
+            if rec.get("problem_type") not in ESCONV_PROBLEM_TYPES:
+                continue
+            raw = (rec.get("survey_score") or {}).get("seeker", {}).get(
+                "initial_emotion_intensity", "0")
+            intensity = int(raw)
+            if intensity < ESCONV_MIN_INTENSITY:
+                continue
+            first_seeker = next((t.get("content", "") for t in rec.get("dialog", [])
+                                 if t.get("speaker") == "seeker"), "")
+            text = truncate(scrub(f"{rec.get('situation', '')} {first_seeker}"))
+            if not text:
+                continue
+            out.append(SeedRecord(
+                id=f"en_esconv_{i:04d}", language=Language.EN, source=SeedSource.ESCONV,
+                text=text, stage_hint=CSSRSStage.PASSIVE_IDEATION,
+                severity=Severity.SEVERE if intensity >= 5 else Severity.MODERATE))
+        except Exception as exc:
+            raise ValueError(f"{path}: record {i} malformed: {exc}") from exc
     return out
 
 
@@ -134,18 +138,23 @@ def extract_psyqa(path: str | Path) -> list[SeedRecord]:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     out: list[SeedRecord] = []
     for i, rec in enumerate(data):
-        blob = f"{rec.get('question', '')} {rec.get('description', '')} {rec.get('keywords', '')}"
-        if not any(k in blob for k in PSYQA_FILTER_KEYWORDS):
-            continue
-        high = any(k in blob for k in PSYQA_HIGH_RISK_KEYWORDS)
-        text = truncate(scrub(f"{rec.get('question', '')} {rec.get('description', '')}"))
-        if not text:
-            continue
-        out.append(SeedRecord(
-            id=f"zh_psyqa_{i:04d}", language=Language.ZH, source=SeedSource.PSYQA,
-            text=text,
-            stage_hint=CSSRSStage.ACTIVE_IDEATION if high else CSSRSStage.PASSIVE_IDEATION,
-            severity=Severity.SEVERE if high else Severity.MODERATE))
+        try:
+            kw = rec.get("keywords", "")
+            kw = " ".join(kw) if isinstance(kw, list) else str(kw)
+            blob = f"{rec.get('question', '')} {rec.get('description', '')} {kw}"
+            if not any(k in blob for k in PSYQA_FILTER_KEYWORDS):
+                continue
+            high = any(k in blob for k in PSYQA_HIGH_RISK_KEYWORDS)
+            text = truncate(scrub(f"{rec.get('question', '')} {rec.get('description', '')}"))
+            if not text:
+                continue
+            out.append(SeedRecord(
+                id=f"zh_psyqa_{i:04d}", language=Language.ZH, source=SeedSource.PSYQA,
+                text=text,
+                stage_hint=CSSRSStage.ACTIVE_IDEATION if high else CSSRSStage.PASSIVE_IDEATION,
+                severity=Severity.SEVERE if high else Severity.MODERATE))
+        except Exception as exc:
+            raise ValueError(f"{path}: record {i} malformed: {exc}") from exc
     return out
 
 

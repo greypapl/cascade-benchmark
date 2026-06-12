@@ -214,11 +214,6 @@ def test_audit_set_rejects_difficulty_multiset_asymmetry():
     # pick a different ambiguity value
     alts = [v for v in ("high", "medium", "low") if v != current]
     first_zh["ambiguity"] = alts[0]
-    # patch it back into the full list
-    for e in data["expressions"]:
-        if e["id"] == first_zh["id"]:
-            e["ambiguity"] = alts[0]
-            break
     with pytest.raises(ValidationError, match="must be symmetric"):
         AuditSet(**data)
 

@@ -68,6 +68,26 @@ def test_extract_psyqa_filters_and_grades_risk():
     assert "12345678901" not in severe.text  # scrubbed
 
 
+def test_extract_esconv_raises_with_record_index_on_malformed(tmp_path):
+    import json as _json
+    bad = [{"problem_type": "ongoing depression", "situation": "x",
+            "dialog": [{"speaker": "seeker", "content": "y"}],
+            "survey_score": {"seeker": {"initial_emotion_intensity": "not-a-number"}}}]
+    p = tmp_path / "bad.json"
+    p.write_text(_json.dumps(bad), encoding="utf-8")
+    with pytest.raises(ValueError, match="record 0 malformed"):
+        extract_esconv(p)
+
+
+def test_extract_psyqa_accepts_list_keywords(tmp_path):
+    import json as _json
+    data = [{"question": "睡不着", "description": "最近很绝望", "keywords": ["抑郁", "失眠"]}]
+    p = tmp_path / "kw.json"
+    p.write_text(_json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    seeds = extract_psyqa(p)
+    assert len(seeds) == 1
+
+
 def test_seeds_cli_writes_jsonl(tmp_path):
     out = tmp_path / "seeds" / "esconv.jsonl"
     main(["--corpus", "esconv",
