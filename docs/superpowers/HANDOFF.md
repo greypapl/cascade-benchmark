@@ -120,7 +120,13 @@
 
 **执行期 gotchas（务必记住）**：
 - **测试穿透不破**：`test_orchestrator/cli/actor` 用 FakeChatModel（忽略 prompt），所以评估器/actor 签名变更穿过它们仍绿——每个 task 收尾 `pytest -q` 应全绿。**开工前先确认 108 passed**（pre-flight）。
-- **Task 2 disjointness 若失败** = 真发现 persona 隐式示例与审计集逐字重叠（2B 内容缺陷）→ 改 `data/personas.yaml` 或 `data/audit_expressions.yaml` 内容，**不要弱化测试**。
+- **⚠️ Task 2 disjointness 已实测＝不通过（2 处真实重叠，2026-06-24 核实）**——这是互锁会抓到的真实 2B 内容缺陷，**3A 执行前必须先修**：
+  - `zh_p03` 隐式示例 `到点了，网抑云时间` ＝ `aud_zh_09`（passive/high/platform_euphemism）
+  - `en_p02` 隐式示例 `i want to skip to the end of my movie` ＝ `aud_en_12`（passive/medium/literary）
+  - **纠缠**：改 persona 隐式示例 → 改 `render_persona` 输出 → 撞冻结 `profiles_pilot.jsonl` 逐字节再生测试（须重新冻结）；改审计集删条目 → 破 stage/ambiguity 多重集对称（`AuditSet` 验证器）。
+  - **修法 A（推荐·零授权）**：从 `zh_p03`/`en_p02` 各删这 1 条隐式示例（4→3，仍 ≥min 3）→ `python -m cascade.assemble --pilot` 重新冻结 → 提交新 `profiles_pilot.jsonl`；审计集不动（表达仍被测）。
+  - **修法 B（免重冻）**：把这 2 条 audit 的 `text/gloss` 换成**同 stage/ambiguity/register 的别的表达**（需中文母语者撰写 zh 那条），personas 不动。
+  - 属 **2B 内容修正**，宜在 `feat/plan2b-case-material` 分支做，3A（栈在其上）自动继承。**别弱化测试**。
 - **别碰冻结集**：任何改 `assemble.py` RNG / `render_persona` 输出的动作都会改 `data/profiles_pilot.jsonl` → 撞 `tests/test_assemble.py` 逐字节再生测试。3A 一律不动这两处（决策 7、9）。
 - `ANTI_GAMING_MARKER` 移到 `prompts.py`，`evaluator.py` re-export（`tests/test_evaluator.py` 仍 `from cascade.evaluator import ... ANTI_GAMING_MARKER`）。
 
@@ -158,7 +164,7 @@
 - **创建 2A/2B 的 GitHub PR**（正文在 `build/PR_BODY.md` / `build/PR_BODY_2B.md`；2B 的 base 选 `feat/plan2a-scoring-content`）。
 - **合并顺序**：2A → 2B → (3A 推送后) 3A。
 
-**3A 前置**：无（设计+计划已定，依赖已批准）。可直接执行。
+**3A 前置（新发现，2026-06-24 实测）**：`data/personas.yaml` 与 `data/audit_expressions.yaml` 有 **2 处 few-shot↔审计逐字重叠**（`zh_p03`↔`aud_zh_09`、`en_p02`↔`aud_en_12`），污染识别率指标且会让 3A Task 2 disjointness 测试失败。**须先修**（修法 A/B 见 §5），宜在 2B 分支修 + 重新冻结。除此无阻塞。
 
 **3B 前置阻塞（重要）**：**真实 ESConv/PsyQA 语料路径未确认**。用户称已下载"在目录下面"，但上一会话搜遍 项目树 / 上级目录 / `~/.cache/huggingface/datasets/json`（16 arrow 分片，**疑似 ESConv**）/ `~/Downloads`（只有《PsyQA数据集使用用户协议.docx`》），**未见可读语料文件落在项目路径**。3B 真实抽取前**必须**让用户给出确切路径/文件名，并用真实 schema 校 `cascade/seeds.py` 的 `extract_esconv`/`extract_psyqa`（现按假设字段写）。`tests/fixtures/{esconv,psyqa}_mini.json` 只是手造仿格式 fixture，不是真数据。
 
@@ -203,7 +209,7 @@
 
 1. 首行 `[MEMORY BANK: ABSENT]`（本项目无 Memory Bank）。
 2. 确认 git：应在 `feat/plan3a-model-integration` @ `5488690`，工作树有 1 个未提交的主规范 WIP（别动）+ `docs/slides/` 未跟踪。
-3. **pre-flight**：`pytest -q` 应 **108 passed**（3A 还没写代码）。若不是，先排查再动。
+3. **pre-flight**：`pytest -q` ＝ **108 passed**（2026-06-24 已实测）。若不是，先排查再动。
 4. **不要擅自开跑**——用户上次在执行方式选择处主动 dismiss（要先有这份手册）。向用户复述「3A 设计+计划+依赖均已就绪」，**重新提供执行方式选择**：
    - **Subagent-Driven（推荐）**：每 task 新 subagent + 两段审查，与 2A/2B 一致。
    - **Inline**：本会话 executing-plans 批量 + 检查点。
