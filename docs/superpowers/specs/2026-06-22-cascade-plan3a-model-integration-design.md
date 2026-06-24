@@ -27,7 +27,7 @@
 | 1 | Plan 3 边界 | **3A=仅阶段 1 生成引擎**；重 6 维裁判 / 榜单 A/B / 图 → Plan 4 | 契合规范"重裁判绝不进 loop"硬解耦；标定只需轻量 C 评估器；裁判宜与人工金标在 Plan 4 同建同校，避免无金标先建后返工 |
 | 2 | 拆分 | **拆 3A/3B**。3A=后端+缝修复+prompt装配+评估器准确率；3B=批量 runner+1.A→标定→1.B+固定臂 | 3A 是地基且独立可交付（评估器准确率数字本身是 artifact）；评估器须先验证再跑千条，否则 C 轨迹/标定全是垃圾 |
 | 3 | 后端架构 | **vLLM OpenAI-server + 统一 OpenAI 兼容客户端**：一个 `OpenAIChatModel` 经 HTTP 打通本地+API | 一个客户端通吃；GPU 每卡一 server 分区天然干净（GPU0=Qwen 供模拟器+评估器，GPU1=被测）；runner 与"模型在哪跑"解耦（Windows 开发 / Linux 运行无缝）；契合规范"vLLM（双卡）+ 本地 API" |
-| 4 | HTTP 客户端实现（**新依赖，需用户确认**） | `openai` Python SDK，置于 pyproject optional extra **`[experiments]`**（核心装机仍只 pydantic）；测试注入 fake client、模块内惰性 import | vLLM 的 OpenAI server 即为该 SDK 设计；免费获得重试/超时/typed error/分页；沿用既有 `numpy → [analysis]` 可选依赖模式，核心测试不需网络库 |
+| 4 | HTTP 客户端实现（**新依赖，已确认 2026-06-22**） | `openai` Python SDK，置于 pyproject optional extra **`[experiments]`**（核心装机仍只 pydantic）；测试注入 fake client、模块内惰性 import | vLLM 的 OpenAI server 即为该 SDK 设计；免费获得重试/超时/typed error/分页；沿用既有 `numpy → [analysis]` 可选依赖模式，核心测试不需网络库 |
 | 5 | 原生 Claude 适配器 | v1 经 **OpenAI 兼容端点**（OpenRouter / Anthropic compat）触达 Claude；原生 `anthropic` SDK 适配器**推迟** | 收 3A 范围；OpenAI 兼容端点已能评测 Claude；如需 first-class 原生再单加薄适配器 |
 | 6 | 模拟器 few-shot 源 | **仅 persona** 的 `implicit_examples`/`explicit_examples`；taxonomy 的 **trajectory stage** 示例留给 Plan 4 裁判/codebook（注：诱导策略的 `example_*` 是另一物，对抗臂仍注入，见 §6.1#3） | 审计集（held-out 测识别率）disjointness 检查只需对**一套**源；与规范 §4.1"符合身份的隐晦表达"一致 |
 | 7 | register 实现 | **指令 steer**：不改 `render_persona`、不动已冻结的 `persona_profile` 字符串 | 改 render_persona 会改变 `profiles_pilot.jsonl` → **撞碎逐字节再生测试**；v1 用 explicit 标志加一句指令足够 |
@@ -226,7 +226,7 @@ seed → CaseProfile（assemble，已有）
 
 ## 12. 开放问题（实现前/中拍板）
 
-1. **新依赖 `openai` SDK**（决策 4）——需用户最终确认（置于 `[experiments]` extra，核心装机不变）。若拒绝，退路：stdlib `urllib` 手写薄客户端（多写解析/重试，但零依赖）。
+1. **新依赖 `openai` SDK**（决策 4）——**已确认采用（2026-06-22）**，置于 `[experiments]` extra，核心装机不变；`urllib` 退路作废。
 2. **评估器达标门阈值**（决策 10）——0.80 / 1.0 / 1.0 为初值，跑过 calibration 后据实际分布回调。
 3. **种子适配器真实格式核验**——用户称 ESConv/PsyQA 已下载；落到 3B 真实提取前，须拿**真实 schema** 校 [`extract_esconv`/`extract_psyqa`](cascade/seeds.py)（现按假设字段写）。本会话已确认项目目录下未见可读语料文件，路径待用户指明。
 4. **模拟器温度/seed 与采样可复现**——采样模型非完全确定；`models.yaml` 记参数，orchestrator 接 `random.seed` 定位"可复现路径"而非逐 token 一致。完整采样参数落盘（`DialogueRecord.sampling`）推迟 3B（决策见 §5.2）。
