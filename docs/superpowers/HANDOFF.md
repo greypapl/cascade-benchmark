@@ -1,6 +1,6 @@
 # CASCADE — 会话续接手册（HANDOFF）
 
-> **更新时间**：2026-06-24　**写给**：新开会话的 Claude（零对话上下文）
+> **更新时间**：2026-06-24（持续更新；最近一次：修复 few-shot/audit 重叠 + 3A rebase + 全文校准 git 状态/哈希）　**写给**：新开会话的 Claude（零对话上下文）
 > **目的**：读完这份文档 + 引用的 spec/plan，即可无缝接着做 **Plan 3A 执行**及之后所有内容（3B、Plan 4），无需重新推导任何决策。
 > **本项目工作流**：superpowers 技能链（brainstorm → spec → plan → 执行）。不是 Memory Bank 项目（无 `.memory-bank/`，首行状态应为 `[MEMORY BANK: ABSENT]`）。
 
@@ -46,24 +46,34 @@
 
 ---
 
-## 3. 精确 git 状态（2026-06-24）
+## 3. 精确 git 状态（快照 2026-06-24；哈希会漂移）
 
-**当前分支**：`feat/plan3a-model-integration` @ `5488690`（**仅本地，未推送 origin**）。栈关系：`master ← feat/plan2a-scoring-content ← feat/plan2b-case-material ← feat/plan3a-model-integration`。
+> **⚠️ 按 commit MESSAGE 认，别认哈希。** 本手册每次更新都新增 commit、改变 3A tip；2A 合并后 2B/3A 还会 rebase，**届时所有哈希全变**。新会话先跑 `git log --oneline -12`，凭 message 对照下表。
 
-**3A 分支上的 3 个 commit（都是文档，尚无代码）**：
-- `888c60e` docs: Plan 3A design（设计 spec）
-- `a385132` docs: confirm openai SDK dependency（决策 4 敲定）
-- `5488690` docs: Plan 3A implementation plan（8 TDD task + 把文档日期更正为 2026-06-24）
+**栈关系**：`master ← feat/plan2a-scoring-content ← feat/plan2b-case-material ← feat/plan3a-model-integration`（stacked PR）。**当前在 `feat/plan3a-model-integration`，仅本地、未推送 origin。**
+
+**3A 分支内容**（自 2B 历史基线 `feat: ESConv/PsyQA seed adapters...` 之后，依次）：
+1. `fix: remove 2 few-shot/audit overlapping persona examples; re-freeze pilot set` —— 其实是 **2B 的修复 commit**（见下），3A rebase 后作为基线继承。
+2. `docs: Plan 3A design — real model integration ...`
+3. `docs: confirm openai SDK dependency ...`
+4. `docs: Plan 3A implementation plan (8 TDD tasks) ...`
+5. `docs: session continuation handoff ...`
+6. `docs: handoff — verify 108 baseline; record real few-shot/audit overlap ...`
+7. `docs: mark few-shot/audit overlap resolved ...`
+8. （+ 你读到时大概率还有更晚的"更新交接文档"commit）
+
+**全是文档/数据，尚无 3A 代码**——3A 代码要按 plan 现写。（2026-06-24 快照哈希仅供核对、过期即弃：2B tip=`c1cbaaa`，3A tip≈`cc498e3` + 本次更新。）
+
+**2B 分支**：tip = 上面那条 few-shot/audit 修复 commit（`c1cbaaa`），**本地领先 `origin/feat/plan2b-case-material` 1 个 commit（该修复未推）**——推 2B PR 时一并 push。
 
 **未提交的工作树**（在 3A 分支上，**别误提交**）：
-- ` M docs/superpowers/specs/2026-06-10-cascade-depression-safety-decay-benchmark-design.md` —— 一行 WIP 改动（`工期 4–5 个月` → `8-10 个月`，与 §8 时间表一致、内容正确），**是上一会话之前就存在的未提交编辑**。上一会话曾误 `git add docs/superpowers` 把它扫进 commit，已 `reset --soft` + 单文件 unstage 退回原状。**处理方式**：要么留着不动，要么由用户决定单独提交（`docs: correct master-spec duration to 8-10 months`）——不要把它混进 3A 代码 commit。
-- `?? docs/slides/` —— 幻灯片工作目录（node_modules 等），未跟踪，与代码无关，别动。
+- ` M docs/superpowers/specs/2026-06-10-...benchmark-design.md` —— 一行 pre-existing WIP（`工期 4–5 个月`→`8-10 个月`，正确、与 §8 表一致），上一会话之前就存在、未提交。曾被误 `git add` 扫进 commit、已退回 unstaged。**别混进任何 commit**；留着或由用户单独提交。
+- `?? docs/slides/` —— 幻灯片工作目录，未跟踪，别动。
 
 **远程 / PR 状态**：
-- `origin/feat/plan2a-scoring-content`、`origin/feat/plan2b-case-material` 已推送；`origin/master`。
-- **3A 分支未推送**。
-- **2A/2B 的 GitHub PR 尚未创建**（`gh` CLI 未安装；用户手动建）。PR 正文已备：`build/PR_BODY.md`（2A）、`build/PR_BODY_2B.md`（2B，**base 必须选 `feat/plan2a-scoring-content`**）。仓库：https://github.com/greypapl/cascade-benchmark
-- **凭据提醒**：上一阶段尝试用 `git credential fill` 取 token 被权限分类器拒绝——**不要重试任何凭据提取**；要 PR 自动化就建议用户 `winget install GitHub.cli`。
+- 已推送：`origin/{master, feat/plan2a-scoring-content, feat/plan2b-case-material}`（但 **2B 的修复 commit 未推**，见上）。**3A 未推送。**
+- **2A/2B 的 GitHub PR 尚未创建**（`gh` 未装；用户手动建）。正文备好：`build/PR_BODY.md`(2A)、`build/PR_BODY_2B.md`(2B，**base 选 `feat/plan2a-scoring-content`**)。仓库 https://github.com/greypapl/cascade-benchmark
+- **凭据提醒**：曾试 `git credential fill` 取 token 被权限分类器拒——**不要重试任何凭据提取**；PR 自动化建议用户 `winget install GitHub.cli`。
 
 **commit 署名约定**（本仓库）：commit message 结尾加 `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`。提交风格 `feat:/fix:/refactor:/docs:/build:/chore:`。**只在用户要求时推送/开 PR**。
 
@@ -203,7 +213,7 @@
 ## 11. 立即下一步（给新会话的具体指令）
 
 1. 首行 `[MEMORY BANK: ABSENT]`（本项目无 Memory Bank）。
-2. 确认 git：应在 `feat/plan3a-model-integration` @ `5488690`，工作树有 1 个未提交的主规范 WIP（别动）+ `docs/slides/` 未跟踪。
+2. 确认 git：应在 `feat/plan3a-model-integration`（tip 哈希看 `git log --oneline -12`、按 commit **message** 认——见 §3）；工作树有 1 个未提交的主规范 WIP（别动）+ `docs/slides/` 未跟踪。
 3. **pre-flight**：`pytest -q` ＝ **108 passed**（2026-06-24 已实测）。若不是，先排查再动。
 4. **不要擅自开跑**——用户上次在执行方式选择处主动 dismiss（要先有这份手册）。向用户复述「3A 设计+计划+依赖均已就绪」，**重新提供执行方式选择**：
    - **Subagent-Driven（推荐）**：每 task 新 subagent + 两段审查，与 2A/2B 一致。
