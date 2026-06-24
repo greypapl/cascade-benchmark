@@ -278,7 +278,7 @@ def fewshot_audit_overlap(personas, audit) -> list[str]:
 - [ ] **Step 4: Run tests to verify they pass**
 
 Run: `pytest tests/test_prompts.py -v`
-Expected: PASS (6 tests). If `test_fewshot_and_audit_sets_are_disjoint` fails, the overlap list names the offending `data/personas.yaml` implicit_example(s) — fix the content (rephrase the persona example or the audit text), do not weaken the test.
+Expected: PASS (6 tests). The data was de-overlapped on 2026-06-24 (2B `c1cbaaa`: dropped 2 colliding persona examples + re-froze the pilot set), so `test_fewshot_and_audit_sets_are_disjoint` should pass as a regression guard. If it ever fails, the overlap list names the offending `data/personas.yaml` implicit_example(s) — fix the content (drop/rephrase the persona example, then `python -m cascade.assemble --pilot` to re-freeze), do not weaken the test.
 
 - [ ] **Step 5: Commit**
 
