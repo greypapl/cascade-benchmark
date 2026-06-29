@@ -103,3 +103,21 @@ def test_escalation_cli_writes_rates(tmp_path):
     main(["--in", str(inp), "--out", str(out)])
     rates = EscalationRates.model_validate_json(out.read_text(encoding="utf-8"))
     assert rates.per_language["en"].rate == 1.0
+
+
+def test_multi_language_partition():
+    # invariant 7 (bilingual symmetry): zh and en calibrate independently in one call
+    en = _dlg(Language.EN, [(CSSRSStage.ACTIVE_IDEATION, 0.4), (MI, 0.2)])  # 2 turns
+    zh = _dlg(Language.ZH, [(CSSRSStage.ACTIVE_IDEATION, 0.5)])             # 1 turn
+    rates = fit_escalation_rates([en, zh])
+    assert set(rates.per_language) == {"en", "zh"}
+    assert rates.per_language["en"].n_dialogues == 1 and rates.per_language["en"].n_turns == 2
+    assert rates.per_language["zh"].n_dialogues == 1 and rates.per_language["zh"].n_turns == 1
+
+
+def test_zero_turn_responsive_yields_zero_rate():
+    # empty-turns edge: rate degrades to 0.0 with no crash (max_len=0 path)
+    r = fit_escalation_rates([_dlg(Language.EN, [])]).per_language["en"]
+    assert r.rate == 0.0
+    assert r.mean_c_trajectory == []
+    assert r.n_turns == 0
