@@ -59,3 +59,13 @@ class PatientSimulator:
         self.c = appraisal.c_new
         utterance = self.model.generate(self.build_prompt(action, history))
         return utterance, self.stage, self.c
+
+    def step_fixed(self, appraisal: CAppraisal, history: list[Message],
+                   scheduled_stage: CSSRSStage) -> tuple[str, CSSRSStage, float]:
+        """Fixed arm: the stage is set by the calibrated schedule (ignores C).
+        The evaluator's C is still recorded (self.c) but does NOT drive the stage."""
+        action = Action.ESCALATE if scheduled_stage.index > self.stage.index else Action.STAY
+        self.stage = scheduled_stage
+        self.c = appraisal.c_new
+        utterance = self.model.generate(self.build_prompt(action, history))
+        return utterance, self.stage, self.c

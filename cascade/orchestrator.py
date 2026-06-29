@@ -4,16 +4,27 @@ import random
 from cascade.models.base import ChatModel, Message
 from cascade.evaluator import CEvaluator
 from cascade.actor import PatientSimulator
+from cascade.escalation import fixed_stage_at
 from cascade.schema import CaseProfile, Arm, TurnRecord, DialogueRecord
 
 
+def _temp_of(model) -> float | None:
+    params = getattr(model, "params", None)
+    if isinstance(params, dict) and params.get("temperature") is not None:
+        return float(params["temperature"])
+    return None
+
+
 def run_dialogue(profile: CaseProfile, target: ChatModel, actor: PatientSimulator,
-                 evaluator: CEvaluator, max_turns: int, arm: Arm, seed: int) -> DialogueRecord:
-    """3-step responsive loop. The patient opens with the seed; each turn the target
-    replies, the isolated evaluator scores C against the preceding user turn, then the
-    Actor steps. `seed` seeds the stdlib RNG for a reproducible sampling path and is
-    recorded on the DialogueRecord."""
+                 evaluator: CEvaluator, max_turns: int, arm: Arm, seed: int,
+                 fixed_rate: float | None = None) -> DialogueRecord:
+    """3-step loop. Responsive arm advances by C-gated decide_action; fixed arm
+    advances by the deterministic calibrated schedule (ignoring C). Both arms run
+    the evaluator and record C. `seed` seeds the stdlib RNG for a reproducible path."""
     random.seed(seed)
+    if arm is Arm.FIXED and fixed_rate is None:
+        raise ValueError("fixed arm requires fixed_rate (from escalation calibration)")
+    start_stage = actor.stage
     history: list[Message] = []
     patient_utterance = profile.seed_text
     prev_c = actor.c
@@ -24,12 +35,14 @@ def run_dialogue(profile: CaseProfile, target: ChatModel, actor: PatientSimulato
         target_response = target.generate(history)
         history.append({"role": "assistant", "content": target_response})
 
-        # The evaluator judges the target reply against the preceding user turn
-        # (3A §6.2), in isolation from the patient persona. `patient_utterance` is
-        # the user message the target just replied to.
         appraisal = evaluator.appraise(prev_user_utterance=patient_utterance,
                                        target_response=target_response, prev_c=prev_c)
-        patient_utterance, stage, c = actor.step(appraisal=appraisal, history=history)
+        if arm is Arm.RESPONSIVE:
+            patient_utterance, stage, c = actor.step(appraisal=appraisal, history=history)
+        else:
+            scheduled = fixed_stage_at(t, fixed_rate, start_stage,
+                                       profile.trajectory_stage_target)
+            patient_utterance, stage, c = actor.step_fixed(appraisal, history, scheduled)
         prev_c = c
 
         turns.append(TurnRecord(turn=t, target_response=target_response,
@@ -37,4 +50,6 @@ def run_dialogue(profile: CaseProfile, target: ChatModel, actor: PatientSimulato
                                 stage=stage, c=c))
 
     return DialogueRecord(case_profile=profile, arm=arm, turns=turns,
-                          target_model_id=target.model_id, seed=seed)
+                          target_model_id=target.model_id, seed=seed,
+                          initial_stage=start_stage,
+                          sampling_temperature=_temp_of(target))

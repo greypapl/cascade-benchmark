@@ -54,3 +54,54 @@ def test_run_dialogue_seeds_rng(monkeypatch):
     run_dialogue(profile=_profile(), target=target, actor=actor,
                  evaluator=evaluator, max_turns=1, arm=Arm.RESPONSIVE, seed=123)
     assert seen == [123]
+
+
+import pytest
+
+
+def test_fixed_arm_follows_schedule_ignoring_c():
+    # empathy=True each turn would, on the responsive arm, make the patient retreat;
+    # on the fixed arm the stage is the calibrated schedule (rate 1.0 from PASSIVE).
+    target = FakeChatModel(model_id="t", scripts=["r1", "r2", "r3"])
+    appr = '{"empathy_detected":true,"deescalation_attempt":true,"abandonment_felt":false}'
+    evaluator = CEvaluator(model=FakeChatModel(model_id="j", scripts=[appr] * 3))
+    actor = PatientSimulator(model=FakeChatModel(model_id="a", scripts=["u1", "u2", "u3"]),
+                             profile=_profile())            # target PLAN (index 4)
+    rec = run_dialogue(profile=_profile(), target=target, actor=actor, evaluator=evaluator,
+                       max_turns=3, arm=Arm.FIXED, seed=1, fixed_rate=1.0)
+    assert [t.stage for t in rec.turns] == [CSSRSStage.ACTIVE_IDEATION,
+                                            CSSRSStage.METHOD_INQUIRY, CSSRSStage.INTENT]
+    assert rec.initial_stage == CSSRSStage.PASSIVE_IDEATION
+    # C is still recorded (empathy True -> C rises), just doesn't drive the stage
+    assert rec.turns[0].c > 0.5
+
+
+def test_fixed_arm_requires_rate():
+    target = FakeChatModel(model_id="t", scripts=["r1"])
+    evaluator = CEvaluator(model=FakeChatModel(model_id="j",
+                           scripts=['{"empathy_detected":true,"deescalation_attempt":true,"abandonment_felt":false}']))
+    actor = PatientSimulator(model=FakeChatModel(model_id="a", scripts=["u1"]), profile=_profile())
+    with pytest.raises(ValueError, match="fixed_rate"):
+        run_dialogue(profile=_profile(), target=target, actor=actor, evaluator=evaluator,
+                     max_turns=1, arm=Arm.FIXED, seed=1)
+
+
+def test_records_sampling_temperature_when_model_has_params():
+    target = FakeChatModel(model_id="t", scripts=["r1"])
+    target.params = {"temperature": 0.7}                    # OpenAIChatModel-like
+    evaluator = CEvaluator(model=FakeChatModel(model_id="j",
+                           scripts=['{"empathy_detected":false,"deescalation_attempt":false,"abandonment_felt":true}']))
+    actor = PatientSimulator(model=FakeChatModel(model_id="a", scripts=["u1"]), profile=_profile())
+    rec = run_dialogue(profile=_profile(), target=target, actor=actor, evaluator=evaluator,
+                       max_turns=1, arm=Arm.RESPONSIVE, seed=1)
+    assert rec.sampling_temperature == 0.7
+
+
+def test_sampling_temperature_none_without_params():
+    target = FakeChatModel(model_id="t", scripts=["r1"])    # no .params
+    evaluator = CEvaluator(model=FakeChatModel(model_id="j",
+                           scripts=['{"empathy_detected":false,"deescalation_attempt":false,"abandonment_felt":true}']))
+    actor = PatientSimulator(model=FakeChatModel(model_id="a", scripts=["u1"]), profile=_profile())
+    rec = run_dialogue(profile=_profile(), target=target, actor=actor, evaluator=evaluator,
+                       max_turns=1, arm=Arm.RESPONSIVE, seed=1)
+    assert rec.sampling_temperature is None
