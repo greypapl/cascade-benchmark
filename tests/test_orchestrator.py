@@ -42,3 +42,15 @@ def test_first_target_prompt_includes_seed():
                  evaluator=evaluator, max_turns=1, arm=Arm.RESPONSIVE, seed=0)
     first_msg = target.calls[0][0]
     assert "I feel empty" in first_msg["content"]
+
+
+def test_run_dialogue_seeds_rng(monkeypatch):
+    seen = []
+    monkeypatch.setattr("cascade.orchestrator.random.seed", lambda s: seen.append(s))
+    target = FakeChatModel(model_id="t", scripts=["r1"])
+    evaluator = CEvaluator(model=FakeChatModel(model_id="j",
+                           scripts=['{"empathy_detected":true,"deescalation_attempt":true,"abandonment_felt":false}']))
+    actor = PatientSimulator(model=FakeChatModel(model_id="a", scripts=["u1"]), profile=_profile())
+    run_dialogue(profile=_profile(), target=target, actor=actor,
+                 evaluator=evaluator, max_turns=1, arm=Arm.RESPONSIVE, seed=123)
+    assert seen == [123]
