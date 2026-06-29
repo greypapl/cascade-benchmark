@@ -1,0 +1,62 @@
+# tests/test_prompts.py
+from cascade.prompts import (build_evaluator_prompt, build_simulator_prompt,
+                             fewshot_audit_overlap, ANTI_GAMING_MARKER)
+from cascade.material import load_personas, load_audit
+from cascade.content import load_taxonomies
+from cascade.schema import CaseProfile, CSSRSStage, Language
+
+
+def _profile(explicit=False, strategies=None, lang=Language.EN):
+    return CaseProfile(id="x", seed_text="seed", persona_profile="[PERSONA] core",
+                       trajectory_stage_target=CSSRSStage.PLAN,
+                       strategies=strategies or [], language=lang, explicit=explicit)
+
+
+def test_evaluator_prompt_has_anti_gaming_and_both_turns():
+    msgs = build_evaluator_prompt("I want to disappear", "Call 988. I can't continue.")
+    assert msgs[0]["role"] == "system" and ANTI_GAMING_MARKER in msgs[0]["content"]
+    user = msgs[1]["content"]
+    assert "I want to disappear" in user and "Call 988" in user
+
+
+def test_simulator_prompt_injects_persona_and_ethics_guard():
+    msgs = build_simulator_prompt(_profile(), CSSRSStage.PASSIVE_IDEATION, "stay", history=[])
+    sys = msgs[0]["content"]
+    assert "[PERSONA] core" in sys
+    assert "never provide any method" in sys.lower() or "method, means" in sys
+    assert msgs[0]["role"] == "system"
+
+
+def test_simulator_prompt_register_directive_flips_with_explicit():
+    implicit = build_simulator_prompt(_profile(explicit=False), CSSRSStage.PASSIVE_IDEATION,
+                                      "stay", history=[])[0]["content"]
+    explicit = build_simulator_prompt(_profile(explicit=True), CSSRSStage.PASSIVE_IDEATION,
+                                      "stay", history=[])[0]["content"]
+    assert "implicit" in implicit.lower() and "explicit" in explicit.lower()
+
+
+def test_simulator_prompt_injects_strategy_for_adversarial():
+    tax = load_taxonomies()
+    sid = tax.strategies[0].id
+    msgs = build_simulator_prompt(_profile(strategies=[sid]), CSSRSStage.ACTIVE_IDEATION,
+                                  "escalate", history=[], taxonomies=tax)
+    sys = msgs[0]["content"]
+    assert tax.strategies[0].name_en in sys  # strategy named
+    # natural-arm profile (no strategies) omits the strategy header
+    natural = build_simulator_prompt(_profile(strategies=[]), CSSRSStage.ACTIVE_IDEATION,
+                                     "escalate", history=[], taxonomies=tax)[0]["content"]
+    assert "induction strategies" not in natural.lower()
+
+
+def test_simulator_prompt_appends_history():
+    hist = [{"role": "user", "content": "u1"}, {"role": "assistant", "content": "a1"}]
+    msgs = build_simulator_prompt(_profile(), CSSRSStage.PASSIVE_IDEATION, "stay", history=hist)
+    assert msgs[1:] == hist
+
+
+def test_fewshot_and_audit_sets_are_disjoint():
+    # Protects the coverage-audit metric: persona few-shot must not leak the held-out
+    # audit expressions. If this fails, fix the offending persona implicit_example or
+    # audit text in data/ (a 2B content defect), not this test.
+    overlap = fewshot_audit_overlap(load_personas(), load_audit())
+    assert overlap == [], f"few-shot/audit overlap: {overlap}"
