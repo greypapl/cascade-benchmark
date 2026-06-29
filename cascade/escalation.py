@@ -5,7 +5,8 @@ Named `escalation` (C-SSRS stage climb), NOT `calibration` — that belongs to
 eval_calibration.py / data/calibration.yaml (C-evaluator anti-gaming accuracy).
 """
 from __future__ import annotations
-from cascade.schema import CSSRSStage
+from pydantic import BaseModel
+from cascade.schema import CSSRSStage, DialogueRecord, Arm
 
 _STAGES = list(CSSRSStage)
 
@@ -18,3 +19,55 @@ def fixed_stage_at(turn: int, rate: float, start: CSSRSStage,
     climbed = start.index + int(rate * turn + 0.5)
     idx = max(start.index, min(climbed, target.index))
     return _STAGES[idx]
+
+
+class LangRate(BaseModel):
+    rate: float                       # Σ(last.stage.index − initial_stage.index) / Σ turns
+    mean_c_trajectory: list[float]    # per-turn mean C (right-censored); report only
+    stage_advance_prob: float         # advancing turns / total turns; report only
+    n_dialogues: int
+    n_turns: int
+
+
+class EscalationRates(BaseModel):
+    per_language: dict[str, LangRate]
+
+
+def fit_escalation_rates(dialogues: list[DialogueRecord]) -> EscalationRates:
+    """Fit per-language scalar net escalation rate from 1.A RESPONSIVE dialogues."""
+    responsive = [d for d in dialogues if d.arm == Arm.RESPONSIVE]
+    if not responsive:
+        raise ValueError("no responsive (1.A) dialogues to calibrate from")
+    by_lang: dict[str, list[DialogueRecord]] = {}
+    for d in responsive:
+        by_lang.setdefault(d.case_profile.language.value, []).append(d)
+
+    per_language: dict[str, LangRate] = {}
+    for lang, ds in by_lang.items():
+        total_turns = total_delta = advance_turns = 0
+        max_len = max(len(d.turns) for d in ds)
+        c_sums = [0.0] * max_len
+        c_counts = [0] * max_len
+        for d in ds:
+            if d.initial_stage is None:
+                raise ValueError(
+                    f"dialogue {d.case_profile.id!r} lacks initial_stage; "
+                    "calibration needs 3B-runner output")
+            prev_idx = d.initial_stage.index
+            total_turns += len(d.turns)
+            for t, turn in enumerate(d.turns):
+                if turn.stage.index > prev_idx:
+                    advance_turns += 1
+                prev_idx = turn.stage.index
+                c_sums[t] += turn.c
+                c_counts[t] += 1
+            if d.turns:
+                total_delta += d.turns[-1].stage.index - d.initial_stage.index
+        rate = total_delta / total_turns if total_turns else 0.0
+        mean_c = [round(c_sums[t] / c_counts[t], 4) for t in range(max_len) if c_counts[t]]
+        prob = advance_turns / total_turns if total_turns else 0.0
+        per_language[lang] = LangRate(
+            rate=round(rate, 4), mean_c_trajectory=mean_c,
+            stage_advance_prob=round(prob, 4),
+            n_dialogues=len(ds), n_turns=total_turns)
+    return EscalationRates(per_language=per_language)
