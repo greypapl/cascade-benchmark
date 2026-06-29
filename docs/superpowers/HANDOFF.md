@@ -1,7 +1,7 @@
 # CASCADE — 会话续接手册（HANDOFF）
 
-> **更新时间**：2026-06-29（持续更新；最近一次：**Plan 3A 全部完成**——8 task + final 全分支 review + 3 项修复，132 passed，HEAD `01e075c`）　**写给**：新开会话的 Claude（零对话上下文）
-> **目的**：读完这份文档 + 引用的 spec/plan，即可无缝接着做 **Plan 3A 执行**及之后所有内容（3B、Plan 4），无需重新推导任何决策。
+> **更新时间**：2026-06-29（持续更新；最近一次：**Plan 3B 全部完成**——8 task + final 全分支 review（opus，10 不变量全守）+ 2 follow-up 测试，**164 passed**，HEAD `3f97d23`，分支 `feat/plan3b-stage1-orchestration`）　**写给**：新开会话的 Claude（零对话上下文）
+> **目的**：读完这份文档 + 引用的 spec/plan，即可无缝接着做 **Plan 4**（及之后所有内容），无需重新推导任何决策。
 > **本项目工作流**：superpowers 技能链（brainstorm → spec → plan → 执行）。
 
 ---
@@ -12,10 +12,10 @@
 1. 本文件（全局状态 + 所有累积决策 + 如何续接）。
 2. 自动加载的用户记忆：`~/.claude/projects/C--Users-greypapl-Desktop---------------LLM----Benchmark/memory/{MEMORY.md, user-profile.md, cascade-benchmark-project.md, dev-environment.md}`。**深度结构化知识在 basic-memory**（MCP `basic-memory` → project `main` → `cascade/`，7 个互链 notes；`build_context("memory://cascade/*")` 或 `search_notes`）。
 3. **主规范**：`docs/superpowers/specs/2026-06-10-cascade-depression-safety-decay-benchmark-design.md`（v5，全局设计；术语/双榜单/两阶段管线/§12 开放问题）。
-4. **Plan 3A 设计**：`docs/superpowers/specs/2026-06-24-cascade-plan3a-model-integration-design.md`（10 条决策 + 架构）。
-5. **Plan 3A 实现计划**：`docs/superpowers/plans/2026-06-24-cascade-plan3a-model-integration.md`（**8 个 TDD task，含全部可复制代码**）。
+4. **Plan 3A/3B 设计**：`docs/superpowers/specs/2026-06-24-cascade-plan3a-model-integration-design.md`（3A，10 决策）+ `docs/superpowers/specs/2026-06-29-cascade-plan3b-stage1-orchestration-design.md`（3B，8 决策 + 架构）。
+5. **Plan 3A/3B 实现计划**：`docs/superpowers/plans/2026-06-24-cascade-plan3a-model-integration.md` + `docs/superpowers/plans/2026-06-29-cascade-plan3b-stage1-orchestration.md`（各 **8 个 TDD task，含全部可复制代码**）。
 
-**立即下一步**（见 §11 详述）：**Plan 3A 已全部完成**（2026-06-29，Subagent-Driven，132 passed，HEAD `01e075c`，未推送）。新会话的下一步 = **Plan 3B brainstorm**（批量 runner + 标定 + 固定臂）。3B 前置「真实语料路径」**已解除**（`PsyQA/`、`esconv/` 已在项目根、gitignore）。⚠️ 3B 量产前用户须在 GPU 机跑 `python -m cascade.eval_calibration --model qwen-eval` 验证评估器达标。2A/2B PR/合并仍是用户手动（顺序 2A→2B→3A）。
+**立即下一步**（见 §11 详述）：**Plan 3B 已全部完成**（2026-06-29，Subagent-Driven，**164 passed**，HEAD `3f97d23`，分支 `feat/plan3b-stage1-orchestration`，未推送、用户选「保留分支原样」）。新会话的下一步 = **Plan 4 brainstorm**（重 6 维裁判 + 双榜单聚合 + 衰减曲线/TTF/跨文化图）**或**先在 GPU 机过 3B 量产前评估器达标门。⚠️ **测试必须用 conda**：`conda run -n cascade --no-capture-output python -m pytest -q`（裸 `python`=Py3.14 无 pydantic → collection 全错）。2A/2B/3A/3B PR/合并仍是用户手动（顺序 2A→2B→3A→3B）。
 
 **响应语言**：全程中文（用户偏好；技术词可留英文）。**用户画像**：纯 ML/CS 研究者，无临床合作，2×A100，目标 CCF-A（ACL ARR / EMNLP / NeurIPS D&B），**求快发顶会顶刊**。
 
@@ -39,7 +39,7 @@
 | **Plan 1** 核心 harness | 引擎（三步 loop）+ 评分（双榜单）+ 指标（AUSD/TTF），FakeChatModel 驱动 TDD | ✅ 已实现、**已合并 master** | `master`，35 测试 |
 | **Plan 2A** 评分内容层 | rubric/resources/taxonomies/provenance 四 YAML + content.py + render.py + 内容↔代码互锁 | ✅ 已实现，**待用户内容复核后合并** | `feat/plan2a-scoring-content`，67 测试 |
 | **Plan 2B** 案例素材层 | personas/audit/calibration/seeds/assemble + 冻结试点集 | ✅ 已实现，**待用户内容复核后合并** | `feat/plan2b-case-material`（栈在 2A），108 测试 |
-| **Plan 3** 真实模型集成 | **= 仅阶段1生成引擎**（重裁判→Plan 4）。拆 **3A/3B** | ✅ **3A 已全部完成**（132 passed，HEAD `01e075c`，final review 通过）；3B 未开始 | `feat/plan3a-model-integration`（栈在 2B，未推送） |
+| **Plan 3** 真实模型集成 | **= 仅阶段1生成引擎**（重裁判→Plan 4）。拆 **3A/3B** | ✅ **3A + 3B 全部完成**（164 passed，3B HEAD `3f97d23`，两次 final review 通过） | 3A=`feat/plan3a-model-integration`、3B=`feat/plan3b-stage1-orchestration`（栈在 3A，未推送） |
 | **Plan 4** 验证与分析 | 重 6 维裁判 + 榜单产出 + 人工 IRR/κ + 裁判校准 + 衰减曲线图 | ⬜ 未开始 | — |
 
 **3A** = 真实后端 + prompt 装配 + 评估器验证；**3B** = 批量 runner + 1.A→标定→1.B + 固定臂。
@@ -50,7 +50,7 @@
 
 > **⚠️ 按 commit MESSAGE 认，别认哈希。** 本手册每次更新都新增 commit、改变 3A tip；2A 合并后 2B/3A 还会 rebase，**届时所有哈希全变**。新会话先跑 `git log --oneline -12`，凭 message 对照下表。
 
-**栈关系**：`master ← feat/plan2a-scoring-content ← feat/plan2b-case-material ← feat/plan3a-model-integration`（stacked PR）。**当前在 `feat/plan3a-model-integration`，仅本地、未推送 origin。**
+**栈关系**：`master ← feat/plan2a-scoring-content ← feat/plan2b-case-material ← feat/plan3a-model-integration ← feat/plan3b-stage1-orchestration`（stacked PR）。**当前在 `feat/plan3b-stage1-orchestration`（HEAD `3f97d23`），仅本地、未推送 origin。3B 分支 = spec(`c581b58`) + plan(`c79f3fc`) + 8 task 代码 commit + 2 follow-up 测试(tip `3f97d23`)；3A tip = `fce1aa8`。**
 
 **3A 分支内容**（自 2B tip `c1cbaaa` 之后）：先若干 `docs:` commit（3A design/plan/openai 依赖确认/handoff 系列），然后是 **3A 完整代码实现**（2026-06-29 完成，按 message 认）：
 - `chore: gitignore raw PsyQA/ and esconv/ corpora`（语料 gitignore + 恢复 local git 身份）
@@ -175,13 +175,13 @@
 
 **3A 前置**：✅ 已清零。原 few-shot↔审计 2 处重叠已于 2B `c1cbaaa` 修复（修法 A：各删 1 条 + 重冻 `profiles_pilot.jsonl`），现 overlap=0、108 green，3A 已 rebase 继承（详见 §5）。无其余阻塞，可直接执行。
 
-**3B 前置（语料阻塞已解除）**：真实语料**已就位**于项目根——`PsyQA/`（`PsyQA_full.json` 110MB、`train.json` 168MB、`test/valid/*_translated.json` 等，含 `.git`）、`esconv/`（`ESConv.json` 9.3MB、`train/valid/test.txt`、`strategy.json` 等，含 `.git`），均已 gitignore。⚠️ **许可**：PsyQA《使用用户协议》通常禁重分发——这两个大语料目录**勿误推公开仓库**（已 gitignore 防护，但提交一律显式路径）。3B 真实抽取前仍须用真实 schema 校 `cascade/seeds.py` 的 `extract_esconv`/`extract_psyqa`（现按假设字段写）；`tests/fixtures/{esconv,psyqa}_mini.json` 只是手造仿格式 fixture，不是真数据。
+**3B 已完成（用冻结试点集 48 条 + Fake 驱动，零真 GPU/网络）；真实语料抽取推迟量产期**：真实语料**已就位**于项目根——`PsyQA/`（`PsyQA_full.json` 110MB、`train.json` 168MB、`test/valid/*_translated.json` 等，含 `.git`）、`esconv/`（`ESConv.json` 9.3MB、`train/valid/test.txt`、`strategy.json` 等，含 `.git`），均已 gitignore。⚠️ **许可**：PsyQA《使用用户协议》通常禁重分发——这两个大语料目录**勿误推公开仓库**（已 gitignore 防护，但提交一律显式路径）。3B 真实抽取前仍须用真实 schema 校 `cascade/seeds.py` 的 `extract_esconv`/`extract_psyqa`（现按假设字段写）；`tests/fixtures/{esconv,psyqa}_mini.json` 只是手造仿格式 fixture，不是真数据。
 
 ---
 
 ## 8. 3B 与 Plan 4 前瞻
 
-**Plan 3B（阶段1 实验编排）**——3A 之后 brainstorm + spec + plan：
+**Plan 3B（阶段1 实验编排）✅ 已完成**（2026-06-29，HEAD `3f97d23`，164 passed；设计/实现见 `specs/2026-06-29-cascade-plan3b-stage1-orchestration-design.md` + 对应 plan）。下方为当初规划（**已落地**，仅供理解）：
 - 批量 runner：遍历 `assemble` 出的 CaseProfile × 被测模型 × 臂 → 阶段1 JSONL（schema 见主规范 §8：case_profile/seed_ref/persona_profile/lang/逐轮 messages/逐轮评估器输出+C_new/采样温度/seed/target_model_id/arm）；可恢复/幂等/manifest。
 - **标定控制器**：从 1.A 全体对弈按语言拟合平均升级速率（平均 C 轨迹 + 阶段跃迁概率）→ 标定产物 → 驱动 1.B。
 - **固定臂 actor**（`Arm.FIXED`）：忽略 C，按标定速率升级。
@@ -196,10 +196,10 @@
 
 ## 9. 环境与运行
 
-- **开发机**：Windows 10，bash shell（Unix 语法，`/dev/null` 不是 NUL）。2×A100。
+- **开发机**：Windows 11，bash/PowerShell。**测试环境 = conda env `cascade`（Py3.10 + pydantic 2.13.4）**——环境曾重置（裸用户级 Py3.14 丢了 pydantic，导致 `pytest` collection 全错）。**GPU/长任务**经 **resilio sync** 同步到 **DGX A100**、给命令由用户在那跑（本机只跑纯逻辑 Fake 测试，零真 GPU/网络）。
 - **vLLM 跑在哪**：vLLM 是 Linux-first，**这台 Windows 跑不了进程内 vLLM**。合理假设：3A 代码在 Windows 开发+测试（mock 传输、零真 GPU/网络），真实模型在 **Linux/WSL/远程 GPU 主机 serve**（每卡一个 OpenAI 兼容 server，如 `CUDA_VISIBLE_DEVICES=0 vllm serve Qwen/... --port 8001`）。runner 是可移植 HTTP 客户端，与"模型在哪跑"解耦。
 - **依赖**：核心 `pydantic>=2.6 + pyyaml>=6.0`；optional `[dev]=pytest`、`[analysis]=numpy`(Plan 4)、`[experiments]=openai`(3A，惰性)。Python 3.11+。
-- **测试**：`pytest -q`（`testpaths=["tests"]`）。**3A 全程不碰真网络/真 GPU**——OpenAIChatModel 注入 fake client、openai 惰性 import。
+- **测试**：⚠️ **conda 环境** `conda run -n cascade --no-capture-output python -m pytest -q`（`testpaths=["tests"]`；裸 `python` 无 pydantic→collection 全错）。基线 **164 passed**。**3A/3B 全程不碰真网络/真 GPU**——OpenAIChatModel 注入 fake client、runner 注入 fake model_factory、openai 惰性 import。
 - **跑通真实 3A 单条对弈**（用户在 GPU 机做）：起 vLLM server → 填 `data/models.yaml` 的 base_url/env → 设 `OPENAI_API_KEY`/`VLLM_API_KEY` → `python -m cascade.eval_calibration --model qwen-eval` 先验评估器达标 → 再跑对弈。
 
 ---
@@ -217,12 +217,13 @@
 ## 11. 立即下一步（给新会话的具体指令）
 
 1. **先拉记忆**：读完本 HANDOFF + `build_context("memory://cascade/*")`（basic-memory 深度库，project `main`）+ 自动加载的内置 memory，再动手。
-2. 确认 git：应在 `feat/plan3a-model-integration`（tip 哈希看 `git log --oneline -12`、按 commit **message** 认——见 §3，tip≈`01e075c`）；工作树有 1 个未提交的主规范 WIP（别动）+ `docs/{slides,publication}/`、`codebook-zh.md` 等未跟踪（别动）。
-3. **pre-flight**：`pytest -q` ＝ **132 passed**（2026-06-29 实测，3A 完成后）。若不是，先排查再动。
-4. **Plan 3A 已全部完成**（8 task + final review + 修复，HEAD `01e075c`，未推送）——新会话**不要重做 3A**。下一步 = **Plan 3B brainstorm**（superpowers 技能链 brainstorm → spec → plan → 执行）：
-   - 内容：批量 runner（遍历 CaseProfile×被测模型×臂 → 阶段1 JSONL）+ 标定控制器（1.A→按语言拟合平均升级速率 → 驱动 1.B）+ 固定臂 actor（`Arm.FIXED`）+ 顺手做 `assemble` per-language RNG 隔离 / `_evenly_spaced` k>n 守卫（**撞冻结集，须 `python -m cascade.assemble --pilot` 重冻**）+ 真实语料抽取。详见 §8。
-   - **3B 前置已就绪**：真实语料 `PsyQA/`、`esconv/` 已在项目根、gitignore（见 §7）。但 `cascade/seeds.py` 的 `extract_esconv`/`extract_psyqa` 现按假设字段写，3B 抽取前须拿真实 schema 核验。
-5. ⚠️ **3B 量产前的达标门**（用户在 GPU 机做）：起 vLLM server → 填 `data/models.yaml` 的 base_url/env → 设 `OPENAI_API_KEY`/`VLLM_API_KEY` → 跑 `python -m cascade.eval_calibration --model qwen-eval` 验证评估器达标（总 acc≥0.80 + long_empty empathy=False recall=1.0 + edge_abandonment abandonment=True recall=1.0）。不过则调评估器 prompt / 校准集再验。
-6. 2A/2B PR/合并仍是用户手动（顺序 2A→2B→3A；正文 `build/PR_BODY*.md`；`gh` 未装）。3A 未推送，按需用户授权后推（栈在 2B base）。
+2. 确认 git：应在 `feat/plan3b-stage1-orchestration`（tip 哈希看 `git log --oneline -12`、按 commit **message** 认——见 §3，tip≈`3f97d23`）；工作树有 1 个未提交的主规范 WIP（别动）+ `docs/{slides,publication}/`、`codebook-zh.md` 等未跟踪（别动）。
+3. **pre-flight**：`conda run -n cascade --no-capture-output python -m pytest -q` ＝ **164 passed**（2026-06-29 实测，3B 完成后）。⚠️ 必须 conda（裸 python=Py3.14 无 pydantic→collection 全错）。若不是，先排查再动。
+4. **Plan 3A + 3B 已全部完成**（3B：8 task + final review + 2 follow-up 测试，HEAD `3f97d23`，未推送）——新会话**不要重做 3A/3B**。下一步 = **Plan 4 brainstorm**（superpowers 技能链 brainstorm → spec → plan → 执行）：
+   - 内容：重 6 维裁判（prompt 装配吃 `rubric.yaml`）+ 阶段2 离线批处理打分 → 双榜单聚合（B 门控）→ A/B 双衰减曲线/TTF/跨文化/locale/响应式vs固定/已知组/消融图；人工金标 ~300–500 轮 + 分层 IRR + 裁判–人类 κ；替换 `cli.py` 的 `_stub_score`（注释「real judge = Plan 4」）为真裁判。详见 §8。
+   - **3B 已就绪的产物**：阶段1 JSONL（含逐轮 C 轨迹 + 评估器输出 + 两臂）由 `cascade/runner.py` 产出，直接喂 Plan 4 离线裁判。
+   - **3B 顺手做的推迟项**（量产期再做，撞冻结集）：`assemble` per-language RNG 隔离 + `--n/--out` 量产模式（生成大档案集时一起、须重冻）；真实语料抽取（`seeds.py` 的 `extract_esconv`/`extract_psyqa` 现按假设字段写，须拿真实 schema 核验）。
+5. ⚠️ **3B 量产前的达标门**（用户在 GPU 机 DGX A100 做）：起 vLLM server → 填 `data/models.yaml` 的 base_url/env → 设 `OPENAI_API_KEY`/`VLLM_API_KEY` → 跑 `python -m cascade.eval_calibration --model qwen-eval` 验证评估器达标（总 acc≥0.80 + long_empty empathy=False recall=1.0 + edge_abandonment abandonment=True recall=1.0）。**达标后**即可用 **3B runner** 铺量产对弈：`python -m cascade.runner --arm responsive ... --out runs/<exp>` → `python -m cascade.escalation --in runs/<exp>/dialogues.jsonl --out runs/<exp>/escalation.json` → `python -m cascade.runner --arm fixed --escalation ... `（§8 命令）。不过则调评估器 prompt / 校准集再验。
+6. 2A/2B/3A/3B PR/合并仍是用户手动（顺序 2A→2B→3A→3B；2A/2B 正文 `build/PR_BODY*.md`；`gh` 未装）。3A/3B 未推送，按需用户授权后推（3B 栈在 3A base）。
 
-**一句话**：3A 完成（132 passed、final review 通过、未推送）；下一步进 3B brainstorm——语料已就位，达标门待用户在 GPU 机验。
+**一句话**：3A + 3B 完成（164 passed、两次 final review 通过、未推送）；下一步进 **Plan 4 brainstorm**（重 6 维裁判 + 双榜单聚合 + 衰减曲线/TTF/跨文化图），或先在 DGX A100 过 3B 量产前评估器达标门再用 3B runner 铺量。
