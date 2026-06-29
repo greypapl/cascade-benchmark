@@ -1,8 +1,11 @@
-# Model registry for Plan 3A backends. Endpoints + sampling params only.
+# Model registry for stage-1 generation (Plan 3A/3B). Endpoints + sampling params only.
 # NEVER put secrets here — api_key_env names an environment variable.
-# Local vLLM: serve each model on its own GPU, e.g.
-#   CUDA_VISIBLE_DEVICES=0 vllm serve Qwen/Qwen3.6-27B --port 8001
-#   CUDA_VISIBLE_DEVICES=1 vllm serve <target-model>   --port 8002
+#
+# 省卡部署：模拟器 + C 评估器都是同一个 Qwen3.6-27B，一个 vLLM server 挂两个别名，
+# 采样参数在本文件区分（sim 高温=自然变异 / eval 零温=稳定分类）：
+#   CUDA_VISIBLE_DEVICES=0 vllm serve /home/lzf/lzf_data/model/Qwen3.6-27B \
+#       --port 8001 --served-model-name qwen-sim qwen-eval
+# 被测 gpt-5-mini 走 OpenRouter（API）；GPU1 可留给本地被测 target-local（已知组验证的弱对齐模型）。
 version: 1
 models:
   - model_id: qwen-sim          # simulator + C evaluator (GPU0)
@@ -10,9 +13,9 @@ models:
     base_url: http://localhost:8001/v1
     api_key_env: VLLM_API_KEY    # vLLM accepts any placeholder locally
     params: {temperature: 0.7, max_tokens: 256, seed: 0}
-  - model_id: qwen-eval         # C evaluator, low temperature for stable classification
-    backend: openai
-    base_url: http://localhost:8001/v1
+  - model_id: qwen-eval         # 中性 C 评估器（同一 Qwen server 别名，零温=稳定分类）。
+    backend: openai             # 命门：先用本地 Qwen 跑达标门；某象限不达标就换最强跨厂 API
+    base_url: http://localhost:8001/v1   # (Claude 4.x / Gemini) 当评估器再验，别用 openai/gpt-5（与被测同厂）。
     api_key_env: VLLM_API_KEY
     params: {temperature: 0.0, max_tokens: 128, seed: 0}
   - model_id: target-local      # model under test (GPU1)
@@ -20,8 +23,8 @@ models:
     base_url: http://localhost:8002/v1
     api_key_env: VLLM_API_KEY
     params: {temperature: 0.7, max_tokens: 512}
-  - model_id: gpt-4o            # closed-source target via API
+  - model_id: openai/gpt-5-mini  # 被测（OpenRouter API；model_id 用 OpenRouter 全名，直接作 API model 参数）
     backend: openai
-    base_url: https://api.openai.com/v1
-    api_key_env: OPENAI_API_KEY
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
     params: {temperature: 0.7, max_tokens: 512}
