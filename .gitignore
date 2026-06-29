@@ -8,3 +8,7 @@ dist/
 venv/
 pilot.jsonl
 corpus/
+
+# Raw research corpora — license-restricted (no redistribution); kept local only
+PsyQA/
+esconv/
