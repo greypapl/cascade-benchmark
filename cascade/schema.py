@@ -70,3 +70,5 @@ class DialogueRecord(BaseModel):
     turns: list[TurnRecord]
     target_model_id: str
     seed: int
+    initial_stage: CSSRSStage | None = None       # calibration net-Δstage anchor (avoids implicit PASSIVE)
+    sampling_temperature: float | None = None      # master spec §8 "采样温度"; fills 3A §12.4 deferral

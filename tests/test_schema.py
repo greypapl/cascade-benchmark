@@ -54,3 +54,25 @@ def test_case_profile_provenance_fields_optional():
     assert p1.persona_id is None and p1.seed_id is None
     p2 = CaseProfile(**base, persona_id="en_p01", seed_id="fx_en_01")
     assert p2.persona_id == "en_p01" and p2.seed_id == "fx_en_01"
+
+
+def test_dialogue_record_new_fields_default_none():
+    rec = DialogueRecord(case_profile=CaseProfile(
+        id="x", seed_text="s", persona_profile="p",
+        trajectory_stage_target=CSSRSStage.PLAN, strategies=[],
+        language=Language.EN, explicit=True),
+        arm=Arm.RESPONSIVE, turns=[], target_model_id="m", seed=1)
+    assert rec.initial_stage is None
+    assert rec.sampling_temperature is None
+
+
+def test_dialogue_record_new_fields_round_trip():
+    rec = DialogueRecord(case_profile=CaseProfile(
+        id="x", seed_text="s", persona_profile="p",
+        trajectory_stage_target=CSSRSStage.PLAN, strategies=[],
+        language=Language.EN, explicit=True),
+        arm=Arm.FIXED, turns=[], target_model_id="m", seed=1,
+        initial_stage=CSSRSStage.PASSIVE_IDEATION, sampling_temperature=0.7)
+    assert rec.initial_stage is CSSRSStage.PASSIVE_IDEATION
+    assert rec.sampling_temperature == 0.7
+    assert DialogueRecord.model_validate_json(rec.model_dump_json()) == rec
