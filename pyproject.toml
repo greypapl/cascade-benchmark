@@ -8,6 +8,7 @@ dependencies = ["pydantic>=2.6", "pyyaml>=6.0"]
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
 analysis = ["numpy>=1.26"]  # Plan 4 survival analysis; core harness uses stdlib statistics
+experiments = ["openai>=1.30"]  # Plan 3A real backends; lazily imported, mocked in tests
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
