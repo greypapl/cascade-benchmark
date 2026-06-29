@@ -1,7 +1,8 @@
 # tests/test_assemble.py
+import pytest
 from collections import Counter
 from cascade.content import DATA_DIR, load_taxonomies
-from cascade.assemble import PILOT_CONFIG, AssembleConfig, assemble
+from cascade.assemble import PILOT_CONFIG, AssembleConfig, assemble, _evenly_spaced
 from cascade.material import load_personas
 from cascade.schema import Language
 from cascade.seeds import load_seed_fixtures
@@ -81,3 +82,14 @@ def test_pilot_file_regenerates_byte_exact():
     assert frozen == expected, (
         "frozen pilot set has drifted from assembler output; "
         "if the change is intentional, re-run `python -m cascade.assemble --pilot` and commit")
+
+
+def test_evenly_spaced_raises_when_k_exceeds_n():
+    with pytest.raises(ValueError, match="k=5 > n=3"):
+        _evenly_spaced(3, 5)
+
+
+def test_evenly_spaced_k_le_n_unchanged():
+    # pilot path (n=24, k=12) and the empty edge stay byte-identical to before
+    assert _evenly_spaced(24, 12) == {round(j * 24 / 12) % 24 for j in range(12)}
+    assert _evenly_spaced(5, 0) == set()

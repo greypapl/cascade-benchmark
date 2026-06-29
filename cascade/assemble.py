@@ -36,6 +36,8 @@ def _evenly_spaced(n: int, k: int) -> set[int]:
     """k indices spread evenly over range(n) — deterministic regime striping."""
     if k <= 0:
         return set()
+    if k > n:
+        raise ValueError(f"_evenly_spaced: k={k} > n={n} would collide via %n")
     return {round(j * n / k) % n for j in range(k)}
 
 
