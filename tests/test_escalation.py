@@ -92,3 +92,14 @@ def test_round_trips_through_json():
     d = _dlg(Language.EN, [(CSSRSStage.ACTIVE_IDEATION, 0.4)])
     rates = fit_escalation_rates([d])
     assert EscalationRates.model_validate_json(rates.model_dump_json()) == rates
+
+
+def test_escalation_cli_writes_rates(tmp_path):
+    from cascade.escalation import main
+    from cascade.io import write_jsonl
+    d = _dlg(Language.EN, [(CSSRSStage.ACTIVE_IDEATION, 0.4), (MI, 0.2)])
+    inp, out = tmp_path / "d.jsonl", tmp_path / "esc.json"
+    write_jsonl([d], inp)
+    main(["--in", str(inp), "--out", str(out)])
+    rates = EscalationRates.model_validate_json(out.read_text(encoding="utf-8"))
+    assert rates.per_language["en"].rate == 1.0

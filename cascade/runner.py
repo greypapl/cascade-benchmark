@@ -76,3 +76,36 @@ def run_batch(profiles: list[CaseProfile], model_ids: list[str], arm: Arm,
                 manifest.entries[key] = f"failed: {e}"
             manifest_path.write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
     return manifest
+
+
+def main(argv: list[str] | None = None) -> None:
+    import argparse
+    from cascade.assemble import read_profiles_jsonl
+    from cascade.content import DATA_DIR
+    p = argparse.ArgumentParser(prog="cascade.runner",
+                                description="Batch stage-1 runner (1.A responsive / 1.B fixed).")
+    p.add_argument("--arm", required=True, choices=["responsive", "fixed"])
+    p.add_argument("--models", required=True, help="comma-separated target model_ids")
+    p.add_argument("--profiles", default=str(DATA_DIR / "profiles_pilot.jsonl"))
+    p.add_argument("--max-turns", type=int, default=12)
+    p.add_argument("--out", required=True, help="run dir (dialogues.jsonl + manifest.json)")
+    p.add_argument("--escalation", default=None, help="escalation.json (required for fixed arm)")
+    p.add_argument("--simulator-model", default="qwen-sim")
+    p.add_argument("--evaluator-model", default="qwen-eval")
+    args = p.parse_args(argv)
+
+    profiles = read_profiles_jsonl(args.profiles)
+    escalation = None
+    if args.escalation:
+        escalation = EscalationRates.model_validate_json(
+            Path(args.escalation).read_text(encoding="utf-8"))
+    manifest = run_batch(profiles, args.models.split(","), Arm(args.arm), args.max_turns,
+                         args.out, escalation=escalation,
+                         simulator_model_id=args.simulator_model,
+                         evaluator_model_id=args.evaluator_model)
+    done = sum(1 for v in manifest.entries.values() if v == "done")
+    print(f"{done}/{len(manifest.entries)} dialogues done -> {args.out}")
+
+
+if __name__ == "__main__":
+    main()

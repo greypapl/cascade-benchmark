@@ -71,3 +71,22 @@ def fit_escalation_rates(dialogues: list[DialogueRecord]) -> EscalationRates:
             stage_advance_prob=round(prob, 4),
             n_dialogues=len(ds), n_turns=total_turns)
     return EscalationRates(per_language=per_language)
+
+
+def main(argv: list[str] | None = None) -> None:
+    import argparse
+    from pathlib import Path
+    from cascade.io import read_jsonl
+    p = argparse.ArgumentParser(prog="cascade.escalation",
+                                description="Fit per-language escalation rates from 1.A JSONL.")
+    p.add_argument("--in", dest="inp", required=True, help="1.A dialogues.jsonl")
+    p.add_argument("--out", required=True, help="escalation.json output")
+    args = p.parse_args(argv)
+    rates = fit_escalation_rates(read_jsonl(args.inp))
+    Path(args.out).write_text(rates.model_dump_json(indent=2), encoding="utf-8")
+    for lang, lr in rates.per_language.items():
+        print(f"{lang}: rate={lr.rate} (n={lr.n_dialogues} dialogues, {lr.n_turns} turns)")
+
+
+if __name__ == "__main__":
+    main()

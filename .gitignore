@@ -12,3 +12,6 @@ corpus/
 # Raw research corpora — license-restricted (no redistribution); kept local only
 PsyQA/
 esconv/
+
+# Stage-1 run artifacts (dialogues.jsonl / manifest.json / escalation.json)
+runs/

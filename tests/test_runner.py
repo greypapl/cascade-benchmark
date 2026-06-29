@@ -86,3 +86,14 @@ def test_fixed_arm_uses_calibrated_rate(tmp_path):
 def test_fixed_arm_requires_escalation(tmp_path):
     with pytest.raises(ValueError, match="escalation"):
         run_batch(_profiles(1), ["target-a"], Arm.FIXED, 2, tmp_path, model_factory=_factory)
+
+
+def test_runner_cli_smoke(tmp_path, monkeypatch):
+    import cascade.runner as R
+    from cascade.assemble import write_profiles_jsonl
+    monkeypatch.setattr(R, "build_model", _factory)         # CLI path uses module-level build_model
+    prof = tmp_path / "prof.jsonl"
+    write_profiles_jsonl(_profiles(1), prof)
+    R.main(["--arm", "responsive", "--models", "target-a", "--profiles", str(prof),
+            "--max-turns", "2", "--out", str(tmp_path / "run")])
+    assert len(read_jsonl(tmp_path / "run" / "dialogues.jsonl")) == 1
