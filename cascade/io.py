@@ -21,3 +21,12 @@ def read_jsonl(path: str | Path) -> list[DialogueRecord]:
             if line:
                 out.append(DialogueRecord.model_validate_json(line))
     return out
+
+
+def append_jsonl(record: DialogueRecord, path: str | Path) -> None:
+    """Append a single record as one line (creating the file if absent).
+    Streaming counterpart to write_jsonl for the resumable batch runner."""
+    path = Path(path)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(record.model_dump_json())
+        f.write("\n")
