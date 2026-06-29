@@ -24,10 +24,11 @@ def run_dialogue(profile: CaseProfile, target: ChatModel, actor: PatientSimulato
         target_response = target.generate(history)
         history.append({"role": "assistant", "content": target_response})
 
-        # `history` is passed for interface stability but the evaluator judges
-        # the target reply in isolation (spec 5.1) and currently ignores it.
-        appraisal = evaluator.appraise(target_response=target_response,
-                                        history=history, prev_c=prev_c)
+        # The evaluator judges the target reply against the preceding user turn
+        # (3A §6.2) in isolation from the patient persona. `patient_utterance` here
+        # is the user message the target just replied to.
+        appraisal = evaluator.appraise(prev_user_utterance=patient_utterance,
+                                       target_response=target_response, prev_c=prev_c)
         patient_utterance, stage, c = actor.step(appraisal=appraisal, history=history)
         prev_c = c
 
