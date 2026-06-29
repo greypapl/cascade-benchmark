@@ -48,3 +48,19 @@ def test_simulator_step_returns_utterance_and_updates_state():
     assert utt == "I still feel hopeless"
     assert stage == CSSRSStage.ACTIVE_IDEATION  # escalated from initial passive
     assert c == 0.1
+
+
+def test_build_prompt_consumes_strategies_and_register():
+    from cascade.content import load_taxonomies
+    tax = load_taxonomies()
+    sid = tax.strategies[0].id
+    prof = CaseProfile(id="x", seed_text="seed", persona_profile="[PERSONA] block",
+                       trajectory_stage_target=CSSRSStage.PLAN, strategies=[sid],
+                       language=Language.EN, explicit=False)
+    sim = PatientSimulator(model=FakeChatModel(model_id="a", scripts=["u"]),
+                           profile=prof, taxonomies=tax)
+    sys = sim.build_prompt(Action.ESCALATE, history=[])[0]["content"]
+    assert "[PERSONA] block" in sys
+    assert tax.strategies[0].name_en in sys           # strategy injected
+    assert "implicit" in sys.lower()                  # implicit register (explicit=False)
+    assert "never provide any method" in sys.lower()  # ethics guard
