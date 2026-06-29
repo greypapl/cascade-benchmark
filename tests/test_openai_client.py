@@ -39,11 +39,11 @@ def test_generate_returns_content_and_forwards_params():
 
 def test_generate_raises_on_empty_choices():
     m = OpenAIChatModel("m", "http://x/v1", "k", client=_Client(_Resp([])))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"empty choices"):
         m.generate([{"role": "user", "content": "x"}])
 
 
 def test_generate_raises_on_null_content():
     m = OpenAIChatModel("m", "http://x/v1", "k", client=_Client(_Resp([_Choice(None)])))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"null content"):
         m.generate([{"role": "user", "content": "x"}])

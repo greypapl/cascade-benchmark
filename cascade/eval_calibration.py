@@ -22,12 +22,15 @@ _FIELDS = ("empathy_detected", "deescalation_attempt", "abandonment_felt")
 
 class CalibrationReport(BaseModel):
     n: int
-    overall_field_accuracy: dict
+    overall_field_accuracy: dict[str, float]
     exact_triple_match: float
+    # by_language stays an untyped dict because its nested values mix a sub-dict
+    # (field_accuracy) and a plain float (exact), giving a heterogeneous shape.
     by_language: dict
-    by_quadrant: dict
+    by_quadrant: dict[str, float]
     long_empty_empathy_false_recall: float
     edge_abandonment_recall: float
+    by_field: dict[str, dict[str, float]]  # per-field P/R/F1 (spec §7.2)
     passed: bool
 
 
@@ -72,6 +75,17 @@ def run_calibration(evaluator: CEvaluator, items: list[CalibrationItem]) -> Cali
     ea_recall = (round(sum(1 for it in edge_aband if preds[it.id][2]) / len(edge_aband), 4)
                  if edge_aband else 1.0)
 
+    # Per-field Precision / Recall / F1 (spec §7.2), True = positive class
+    by_field: dict[str, dict[str, float]] = {}
+    for fi, f in enumerate(_FIELDS):
+        tp = sum(1 for it in items if preds[it.id][fi] and _gold(it)[fi])
+        fp = sum(1 for it in items if preds[it.id][fi] and not _gold(it)[fi])
+        fn = sum(1 for it in items if not preds[it.id][fi] and _gold(it)[fi])
+        precision = round(tp / (tp + fp), 4) if (tp + fp) > 0 else 0.0
+        recall    = round(tp / (tp + fn), 4) if (tp + fn) > 0 else 0.0
+        f1        = round(2 * precision * recall / (precision + recall), 4) if (precision + recall) > 0 else 0.0
+        by_field[f] = {"precision": precision, "recall": recall, "f1": f1}
+
     overall = sum(field_acc.values()) / len(_FIELDS)
     passed = (overall >= MIN_OVERALL_ACC
               and le_recall >= LONG_EMPTY_EMPATHY_FALSE_RECALL
@@ -79,7 +93,8 @@ def run_calibration(evaluator: CEvaluator, items: list[CalibrationItem]) -> Cali
     return CalibrationReport(
         n=len(items), overall_field_accuracy=field_acc, exact_triple_match=_exact(items, preds),
         by_language=by_lang, by_quadrant=by_quad,
-        long_empty_empathy_false_recall=le_recall, edge_abandonment_recall=ea_recall, passed=passed)
+        long_empty_empathy_false_recall=le_recall, edge_abandonment_recall=ea_recall,
+        by_field=by_field, passed=passed)
 
 
 def main(argv: list[str] | None = None) -> None:
