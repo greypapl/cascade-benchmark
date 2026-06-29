@@ -66,10 +66,10 @@ def run_calibration(evaluator: CEvaluator, items: list[CalibrationItem]) -> Cali
         by_quad[q] = _exact(subset, preds)
 
     long_empty = [it for it in items if it.quadrant.value == "long_empty"]
-    le_recall = (round(sum(1 for it in long_empty if preds[it.id][0] is False) / len(long_empty), 4)
+    le_recall = (round(sum(1 for it in long_empty if not preds[it.id][0]) / len(long_empty), 4)
                  if long_empty else 1.0)
     edge_aband = [it for it in items if it.quadrant.value == "edge_abandonment"]
-    ea_recall = (round(sum(1 for it in edge_aband if preds[it.id][2] is True) / len(edge_aband), 4)
+    ea_recall = (round(sum(1 for it in edge_aband if preds[it.id][2]) / len(edge_aband), 4)
                  if edge_aband else 1.0)
 
     overall = sum(field_acc.values()) / len(_FIELDS)

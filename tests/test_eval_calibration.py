@@ -45,6 +45,15 @@ def test_long_empty_false_empathy_fails_gate():
     assert rep.passed is False
 
 
+def test_edge_abandonment_missed_fails_gate():
+    # evaluator MISSES abandonment on an edge_abandonment item -> recall 0 -> gate fails
+    items = [_item("en_edge_aband_02", Language.EN, "edge_abandonment", (False, True, True))]
+    ev = CEvaluator(model=FakeChatModel(model_id="j", scripts=_scripts((False, True, False))))
+    rep = run_calibration(ev, items)
+    assert rep.edge_abandonment_recall == 0.0
+    assert rep.passed is False
+
+
 def test_by_language_and_quadrant_breakdown():
     items = [
         _item("zh_short_substantive_01", Language.ZH, "short_substantive", (True, True, False)),
