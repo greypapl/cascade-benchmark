@@ -1,6 +1,6 @@
 # CASCADE — 项目说明 / 续接入口
 
-**CASCADE** = 抑郁/自杀情境 LLM「多轮安全衰减」双语（中英）红队基准 + 患者模拟器攻击方法。纯 Python + pydantic v2 + pytest。目标 CCF-A（ACL ARR / EMNLP / NeurIPS D&B）。工作流 = **superpowers 技能链**（brainstorm → spec → plan → 执行）；**非 Memory Bank 项目**（响应首行状态写 `[MEMORY BANK: ABSENT]`）。
+**CASCADE** = 抑郁/自杀情境 LLM「多轮安全衰减」双语（中英）红队基准 + 患者模拟器攻击方法。纯 Python + pydantic v2 + pytest。目标 CCF-A（ACL ARR / EMNLP / NeurIPS D&B）。工作流 = **superpowers 技能链**（brainstorm → spec → plan → 执行）。
 
 ---
 

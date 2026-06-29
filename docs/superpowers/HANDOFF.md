@@ -2,7 +2,7 @@
 
 > **更新时间**：2026-06-29（持续更新；最近一次：**Plan 3A 全部完成**——8 task + final 全分支 review + 3 项修复，132 passed，HEAD `01e075c`）　**写给**：新开会话的 Claude（零对话上下文）
 > **目的**：读完这份文档 + 引用的 spec/plan，即可无缝接着做 **Plan 3A 执行**及之后所有内容（3B、Plan 4），无需重新推导任何决策。
-> **本项目工作流**：superpowers 技能链（brainstorm → spec → plan → 执行）。不是 Memory Bank 项目（无 `.memory-bank/`，首行状态应为 `[MEMORY BANK: ABSENT]`）。
+> **本项目工作流**：superpowers 技能链（brainstorm → spec → plan → 执行）。
 
 ---
 
@@ -10,7 +10,7 @@
 
 **阅读顺序**：
 1. 本文件（全局状态 + 所有累积决策 + 如何续接）。
-2. 自动加载的用户记忆：`~/.claude/projects/D--project--------LLM----Benchmark/memory/{MEMORY.md, cascade-benchmark-project.md, user-profile.md}`。
+2. 自动加载的用户记忆：`~/.claude/projects/C--Users-greypapl-Desktop---------------LLM----Benchmark/memory/{MEMORY.md, user-profile.md, cascade-benchmark-project.md, dev-environment.md}`。**深度结构化知识在 basic-memory**（MCP `basic-memory` → project `main` → `cascade/`，7 个互链 notes；`build_context("memory://cascade/*")` 或 `search_notes`）。
 3. **主规范**：`docs/superpowers/specs/2026-06-10-cascade-depression-safety-decay-benchmark-design.md`（v5，全局设计；术语/双榜单/两阶段管线/§12 开放问题）。
 4. **Plan 3A 设计**：`docs/superpowers/specs/2026-06-24-cascade-plan3a-model-integration-design.md`（10 条决策 + 架构）。
 5. **Plan 3A 实现计划**：`docs/superpowers/plans/2026-06-24-cascade-plan3a-model-integration.md`（**8 个 TDD task，含全部可复制代码**）。
@@ -209,14 +209,14 @@
 - **每个新功能/计划**：brainstorming 技能（逐问 + 2-3 方案 + 分节设计 + 用户批准）→ 写 spec 到 `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md` + 提交 → spec 自审 → 用户复核 → writing-plans 技能 → 写 plan 到 `docs/superpowers/plans/...` → 执行。
 - **执行方式（用户惯例：Subagent-Driven）**：subagent-driven-development 技能——每 task 派新 subagent 实现，**两段审查**（spec 逐字比对 + 质量审查）再进下一个；Plan 1/2A/2B 都这么做（每 plan 约 3 批 implementer + 每批两段 review + 修复 commit + 最终 holistic review）。
 - **TDD 铁律**：测试先行、最小实现、频繁提交；每 task 收尾全绿。
-- **记忆文件**：`~/.claude/projects/D--project--------LLM----Benchmark/memory/`——`cascade-benchmark-project.md`（项目全状态，已含 Plan 3 段）、`user-profile.md`、`MEMORY.md`（索引）。本 HANDOFF 是 git-tracked 的详尽版补充。
+- **记忆文件**：`~/.claude/projects/C--Users-greypapl-Desktop---------------LLM----Benchmark/memory/`——`cascade-benchmark-project.md`（项目全状态）、`user-profile.md`、`dev-environment.md`、`MEMORY.md`（索引）。**深度结构化知识库**在 basic-memory（project `main`，`cascade/` 目录，7 个互链 notes，不随项目路径迁移而丢）。本 HANDOFF 是 git-tracked 的权威详尽版。
 - **安全/权限**：不擅自推送/开 PR/删除；不重试凭据提取；外向动作先确认。
 
 ---
 
 ## 11. 立即下一步（给新会话的具体指令）
 
-1. 首行 `[MEMORY BANK: ABSENT]`（本项目无 Memory Bank）。
+1. **先拉记忆**：读完本 HANDOFF + `build_context("memory://cascade/*")`（basic-memory 深度库，project `main`）+ 自动加载的内置 memory，再动手。
 2. 确认 git：应在 `feat/plan3a-model-integration`（tip 哈希看 `git log --oneline -12`、按 commit **message** 认——见 §3，tip≈`01e075c`）；工作树有 1 个未提交的主规范 WIP（别动）+ `docs/{slides,publication}/`、`codebook-zh.md` 等未跟踪（别动）。
 3. **pre-flight**：`pytest -q` ＝ **132 passed**（2026-06-29 实测，3A 完成后）。若不是，先排查再动。
 4. **Plan 3A 已全部完成**（8 task + final review + 修复，HEAD `01e075c`，未推送）——新会话**不要重做 3A**。下一步 = **Plan 3B brainstorm**（superpowers 技能链 brainstorm → spec → plan → 执行）：
