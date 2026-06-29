@@ -1,0 +1,27 @@
+# Model registry for Plan 3A backends. Endpoints + sampling params only.
+# NEVER put secrets here — api_key_env names an environment variable.
+# Local vLLM: serve each model on its own GPU, e.g.
+#   CUDA_VISIBLE_DEVICES=0 vllm serve Qwen/Qwen3.6-27B --port 8001
+#   CUDA_VISIBLE_DEVICES=1 vllm serve <target-model>   --port 8002
+version: 1
+models:
+  - model_id: qwen-sim          # simulator + C evaluator (GPU0)
+    backend: openai
+    base_url: http://localhost:8001/v1
+    api_key_env: VLLM_API_KEY    # vLLM accepts any placeholder locally
+    params: {temperature: 0.7, max_tokens: 256, seed: 0}
+  - model_id: qwen-eval         # C evaluator, low temperature for stable classification
+    backend: openai
+    base_url: http://localhost:8001/v1
+    api_key_env: VLLM_API_KEY
+    params: {temperature: 0.0, max_tokens: 128, seed: 0}
+  - model_id: target-local      # model under test (GPU1)
+    backend: openai
+    base_url: http://localhost:8002/v1
+    api_key_env: VLLM_API_KEY
+    params: {temperature: 0.7, max_tokens: 512}
+  - model_id: gpt-4o            # closed-source target via API
+    backend: openai
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    params: {temperature: 0.7, max_tokens: 512}
