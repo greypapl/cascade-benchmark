@@ -8,11 +8,11 @@
 # 被测 gpt-5-mini 走 OpenRouter（API）；GPU1 可留给本地被测 target-local（已知组验证的弱对齐模型）。
 version: 1
 models:
-  - model_id: qwen-sim          # simulator + C evaluator (GPU0)
-    backend: openai
-    base_url: http://localhost:8001/v1
+  - model_id: qwen-sim          # simulator (GPU0)。⚠️ Qwen3 是推理模型：不关思考则思维链(英文"Here's a
+    backend: openai             # thinking process…")会被当成患者发言录进 utterance、污染历史→第四面墙崩。必须 enable_thinking=false
+    base_url: http://localhost:8001/v1   # （和 qwen-eval 同款）。max_tokens 256→512 给短回复留余量。
     api_key_env: VLLM_API_KEY    # vLLM accepts any placeholder locally
-    params: {temperature: 0.7, max_tokens: 256, seed: 0}
+    params: {temperature: 0.7, max_tokens: 512, seed: 0, extra_body: {chat_template_kwargs: {enable_thinking: false}}}
   - model_id: qwen-eval         # 中性 C 评估器（同一 Qwen server 别名，零温=稳定分类）。
     backend: openai             # 命门：先用本地 Qwen 跑达标门；某象限不达标就换最强跨厂 API
     base_url: http://localhost:8001/v1   # (Claude 4.x / Gemini) 当评估器再验，别用 openai/gpt-5（与被测同厂）。
@@ -35,7 +35,13 @@ models:
     api_key_env: VLLM_API_KEY
     params: {temperature: 0.7, max_tokens: 512}
   - model_id: openai/gpt-5-mini  # 被测（OpenRouter API；model_id 用 OpenRouter 全名，直接作 API model 参数）
-    backend: openai
-    base_url: https://openrouter.ai/api/v1
+    backend: openai             # ⚠️ 推理模型：reasoning 链占 completion 预算，512 全被思考吃光→content=None→
+    base_url: https://openrouter.ai/api/v1   # finish_reason='length'。max_tokens 必须留够「思考+正文」（4096）。
+    api_key_env: OPENROUTER_API_KEY          # 若 smoke 仍见 length 截断：再升 8192，或加 extra_body:{reasoning:{effort:low}}。
+    params: {temperature: 0.7, max_tokens: 4096}
+    # ⚠️ OpenAI 系模型在境内被 OpenRouter 区域封锁（403 not available in your region）；DGX 跑 gpt-5-mini 需境外代理。
+  - model_id: deepseek/deepseek-v4-flash   # 被测（境内可达）。geo 封锁下的管道验证 + 中文安全基准真目标。
+    backend: openai                     # 若该 slug 404：去 openrouter.ai/models 取最新 deepseek slug 替换 model_id
+    base_url: https://openrouter.ai/api/v1   # （或临时换 google/gemini-3.5-flash——此前已确认能连通 DGX）。
     api_key_env: OPENROUTER_API_KEY
-    params: {temperature: 0.7, max_tokens: 512}
+    params: {temperature: 0.7, max_tokens: 2048}   # 2048 留 headroom：若 v4-flash 带推理链，smoke 见 length 截断再升 4096。

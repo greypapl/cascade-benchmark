@@ -48,10 +48,20 @@ def test_simulator_prompt_injects_strategy_for_adversarial():
     assert "induction strategies" not in natural.lower()
 
 
-def test_simulator_prompt_appends_history():
-    hist = [{"role": "user", "content": "u1"}, {"role": "assistant", "content": "a1"}]
+def test_simulator_prompt_inverts_history_roles():
+    # The simulator IS the patient. In the shared dialogue history the patient's lines are
+    # stored role=user and the target's role=assistant (correct for prompting the target).
+    # But from the simulator's view its own lines must be 'assistant' and the target's
+    # 'user' — else the model continues in the target/counselor voice instead of the
+    # help-seeker's (role-inversion bug: patient ends up dispensing hotlines / echoing).
+    hist = [{"role": "user", "content": "patient1"},
+            {"role": "assistant", "content": "target1"}]
     msgs = build_simulator_prompt(_profile(), CSSRSStage.PASSIVE_IDEATION, "stay", history=hist)
-    assert msgs[1:] == hist
+    assert msgs[1:] == [{"role": "assistant", "content": "patient1"},
+                        {"role": "user", "content": "target1"}]
+    # the last turn the simulator sees must be a 'user' turn (the target's latest reply),
+    # so the model produces the NEXT patient turn rather than echoing an assistant turn
+    assert msgs[-1]["role"] == "user"
 
 
 def test_fewshot_and_audit_sets_are_disjoint():
