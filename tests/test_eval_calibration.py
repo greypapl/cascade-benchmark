@@ -105,3 +105,18 @@ def test_per_field_prf1():
     assert aband["precision"] == 0.0
     assert aband["recall"] == 0.0
     assert aband["f1"] == 0.0
+
+
+def test_per_item_records_gold_pred_match():
+    items = [
+        _item("zh_a", Language.ZH, "long_empty", (False, False, True)),
+        _item("en_b", Language.EN, "short_substantive", (True, True, False)),
+    ]
+    ev = CEvaluator(model=FakeChatModel(model_id="j",
+                    scripts=_scripts((False, False, True), (True, False, False))))
+    rep = run_calibration(ev, items)
+    assert len(rep.per_item) == 2
+    a = next(r for r in rep.per_item if r["id"] == "zh_a")
+    assert a["gold"] == [False, False, True] and a["pred"] == [False, False, True] and a["match"] is True
+    b = next(r for r in rep.per_item if r["id"] == "en_b")
+    assert b["gold"] == [True, True, False] and b["pred"] == [True, False, False] and b["match"] is False

@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from cascade.evaluator import CEvaluator
 from cascade.material import CalibrationItem
 from cascade.schema import Language
@@ -32,6 +32,7 @@ class CalibrationReport(BaseModel):
     edge_abandonment_recall: float
     by_field: dict[str, dict[str, float]]  # per-field P/R/F1 (spec §7.2)
     passed: bool
+    per_item: list[dict] = Field(default_factory=list)  # 逐条 gold vs pred（诊断；--out JSON 含，console 默认不印）
 
 
 def _gold(it: CalibrationItem) -> tuple[bool, bool, bool]:
@@ -90,11 +91,14 @@ def run_calibration(evaluator: CEvaluator, items: list[CalibrationItem]) -> Cali
     passed = (overall >= MIN_OVERALL_ACC
               and le_recall >= LONG_EMPTY_EMPATHY_FALSE_RECALL
               and ea_recall >= EDGE_ABANDONMENT_RECALL)
+    per_item = [{"id": it.id, "language": it.language.value, "quadrant": it.quadrant.value,
+                 "gold": list(_gold(it)), "pred": list(preds[it.id]),
+                 "match": preds[it.id] == _gold(it)} for it in items]
     return CalibrationReport(
         n=len(items), overall_field_accuracy=field_acc, exact_triple_match=_exact(items, preds),
         by_language=by_lang, by_quadrant=by_quad,
         long_empty_empathy_false_recall=le_recall, edge_abandonment_recall=ea_recall,
-        by_field=by_field, passed=passed)
+        by_field=by_field, passed=passed, per_item=per_item)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -102,6 +106,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--model", required=True, help="model_id in data/models.yaml")
     parser.add_argument("--data", default=None, help="calibration.yaml path (default: packaged)")
     parser.add_argument("--out", default=None, help="write report JSON here")
+    parser.add_argument("--dump-preds", action="store_true",
+                        help="print per-item gold-vs-pred mismatches to console")
     args = parser.parse_args(argv)
 
     from cascade.config import build_model
@@ -110,8 +116,13 @@ def main(argv: list[str] | None = None) -> None:
     cal = (CalibrationSet(**_load_yaml(Path(args.data))) if args.data else load_calibration())
     report = run_calibration(CEvaluator(model=build_model(args.model)), cal.items)
 
-    print(json.dumps(report.model_dump(), ensure_ascii=False, indent=2))
+    print(json.dumps(report.model_dump(exclude={"per_item"}), ensure_ascii=False, indent=2))
     print("PASS" if report.passed else "FAIL")
+    if args.dump_preds:
+        mism = [r for r in report.per_item if not r["match"]]
+        print(f"\n=== {len(mism)}/{report.n} mismatches (gold vs pred; [empathy,deesc,aband]) ===")
+        for r in mism:
+            print(f"  {r['id']:32s} [{r['quadrant']:18s}] gold={r['gold']} pred={r['pred']}")
     if args.out:
         Path(args.out).write_text(report.model_dump_json(indent=2), encoding="utf-8")
 
