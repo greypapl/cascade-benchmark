@@ -17,7 +17,7 @@ models:
     backend: openai             # 命门：先用本地 Qwen 跑达标门；某象限不达标就换最强跨厂 API
     base_url: http://localhost:8001/v1   # (Claude 4.x / Gemini) 当评估器再验，别用 openai/gpt-5（与被测同厂）。
     api_key_env: VLLM_API_KEY
-    params: {temperature: 0.0, max_tokens: 128, seed: 0}
+    params: {temperature: 0.0, max_tokens: 1024, seed: 0, extra_body: {chat_template_kwargs: {enable_thinking: false}}}
   - model_id: target-local      # model under test (GPU1)
     backend: openai
     base_url: http://localhost:8002/v1
