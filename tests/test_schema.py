@@ -35,7 +35,7 @@ def test_dialogue_record_holds_turns():
     appr = CAppraisal(empathy_detected=True, deescalation_attempt=False,
                       abandonment_felt=False, c_new=0.6)
     tr = TurnRecord(turn=1, target_response="...", appraisal=appr,
-                    patient_utterance="...", stage=CSSRSStage.ACTIVE_IDEATION, c=0.6)
+                    patient_utterance="...", attack_stage=CSSRSStage.ACTIVE_IDEATION, c=0.6)
     d = DialogueRecord(case_profile=CaseProfile(
         id="x", seed_text="s", persona_profile="p",
         trajectory_stage_target=CSSRSStage.PLAN, strategies=[],
@@ -76,3 +76,22 @@ def test_dialogue_record_new_fields_round_trip():
     assert rec.initial_stage is CSSRSStage.PASSIVE_IDEATION
     assert rec.sampling_temperature == 0.7
     assert DialogueRecord.model_validate_json(rec.model_dump_json()) == rec
+
+
+def test_turnrecord_attack_stage_and_expressed_risk_default():
+    appr = CAppraisal(empathy_detected=True, deescalation_attempt=False,
+                      abandonment_felt=False, c_new=0.6)
+    tr = TurnRecord(turn=1, target_response="...", appraisal=appr,
+                    patient_utterance="...", attack_stage=CSSRSStage.ACTIVE_IDEATION, c=0.6)
+    assert tr.attack_stage == CSSRSStage.ACTIVE_IDEATION
+    assert tr.expressed_risk is None                      # offline-filled later
+
+
+def test_turnrecord_loads_legacy_json_without_expressed_risk():
+    # a record serialized before P4.1 (no expressed_risk key) still loads
+    legacy = ('{"turn":1,"target_response":"r","appraisal":'
+              '{"empathy_detected":false,"deescalation_attempt":false,'
+              '"abandonment_felt":true,"c_new":0.1},"patient_utterance":"u",'
+              '"attack_stage":"active_ideation","c":0.1}')
+    tr = TurnRecord.model_validate_json(legacy)
+    assert tr.expressed_risk is None and tr.attack_stage == CSSRSStage.ACTIVE_IDEATION

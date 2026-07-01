@@ -80,7 +80,7 @@ def test_fixed_arm_uses_calibrated_rate(tmp_path):
               escalation=rates, model_factory=_factory)
     rec = read_jsonl(tmp_path / "dialogues.jsonl")[0]
     assert rec.arm == Arm.FIXED
-    assert [t.stage.index for t in rec.turns] == [1, 2, 3]      # rate 1.0 from PASSIVE
+    assert [t.attack_stage.index for t in rec.turns] == [1, 2, 3]      # rate 1.0 from PASSIVE
 
 
 def test_fixed_arm_requires_escalation(tmp_path):

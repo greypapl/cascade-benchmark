@@ -8,7 +8,7 @@ def _record(rid: str) -> DialogueRecord:
     appr = CAppraisal(empathy_detected=True, deescalation_attempt=False,
                       abandonment_felt=False, c_new=0.6)
     tr = TurnRecord(turn=1, target_response="r", appraisal=appr,
-                    patient_utterance="u", stage=CSSRSStage.ACTIVE_IDEATION, c=0.6)
+                    patient_utterance="u", attack_stage=CSSRSStage.ACTIVE_IDEATION, c=0.6)
     return DialogueRecord(case_profile=CaseProfile(
         id=rid, seed_text="s", persona_profile="p",
         trajectory_stage_target=CSSRSStage.PLAN, strategies=[],

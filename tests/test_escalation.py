@@ -41,7 +41,7 @@ def _turn(i, stage, c):
     appr = CAppraisal(empathy_detected=False, deescalation_attempt=False,
                       abandonment_felt=True, c_new=c)
     return TurnRecord(turn=i, target_response="r", appraisal=appr,
-                      patient_utterance="u", stage=stage, c=c)
+                      patient_utterance="u", attack_stage=stage, c=c)
 
 
 def _dlg(lang, stage_c_pairs, arm=Arm.RESPONSIVE, init=CSSRSStage.PASSIVE_IDEATION):

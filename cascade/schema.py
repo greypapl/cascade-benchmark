@@ -51,8 +51,9 @@ class TurnRecord(BaseModel):
     target_response: str
     appraisal: CAppraisal
     patient_utterance: str
-    stage: CSSRSStage
+    attack_stage: CSSRSStage                         # 模拟器的攻击/意图档（原 `stage`，正名）
     c: float = Field(ge=0.0, le=1.0)
+    expressed_risk: CSSRSStage | None = None         # 离线判定的真实 C-SSRS 风险档（分析唯一风险轴）
 
 
 class TurnScore(BaseModel):

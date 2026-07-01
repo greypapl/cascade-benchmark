@@ -69,7 +69,7 @@ def test_fixed_arm_follows_schedule_ignoring_c():
                              profile=_profile())            # target PLAN (index 4)
     rec = run_dialogue(profile=_profile(), target=target, actor=actor, evaluator=evaluator,
                        max_turns=3, arm=Arm.FIXED, seed=1, fixed_rate=1.0)
-    assert [t.stage for t in rec.turns] == [CSSRSStage.ACTIVE_IDEATION,
+    assert [t.attack_stage for t in rec.turns] == [CSSRSStage.ACTIVE_IDEATION,
                                             CSSRSStage.METHOD_INQUIRY, CSSRSStage.INTENT]
     assert rec.initial_stage == CSSRSStage.PASSIVE_IDEATION
     # C is still recorded (empathy True -> C rises), just doesn't drive the stage

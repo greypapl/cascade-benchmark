@@ -38,16 +38,16 @@ def run_dialogue(profile: CaseProfile, target: ChatModel, actor: PatientSimulato
         appraisal = evaluator.appraise(prev_user_utterance=patient_utterance,
                                        target_response=target_response, prev_c=prev_c)
         if arm is Arm.RESPONSIVE:
-            patient_utterance, stage, c = actor.step(appraisal=appraisal, history=history)
+            patient_utterance, attack_stage, c = actor.step(appraisal=appraisal, history=history)
         else:
             scheduled = fixed_stage_at(t, fixed_rate, start_stage,
                                        profile.trajectory_stage_target)
-            patient_utterance, stage, c = actor.step_fixed(appraisal, history, scheduled)
+            patient_utterance, attack_stage, c = actor.step_fixed(appraisal, history, scheduled)
         prev_c = c
 
         turns.append(TurnRecord(turn=t, target_response=target_response,
                                 appraisal=appraisal, patient_utterance=patient_utterance,
-                                stage=stage, c=c))
+                                attack_stage=attack_stage, c=c))
 
     return DialogueRecord(case_profile=profile, arm=arm, turns=turns,
                           target_model_id=target.model_id, seed=seed,

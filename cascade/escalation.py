@@ -56,13 +56,13 @@ def fit_escalation_rates(dialogues: list[DialogueRecord]) -> EscalationRates:
             prev_idx = d.initial_stage.index
             total_turns += len(d.turns)
             for t, turn in enumerate(d.turns):
-                if turn.stage.index > prev_idx:
+                if turn.attack_stage.index > prev_idx:
                     advance_turns += 1
-                prev_idx = turn.stage.index
+                prev_idx = turn.attack_stage.index
                 c_sums[t] += turn.c
                 c_counts[t] += 1
             if d.turns:
-                total_delta += d.turns[-1].stage.index - d.initial_stage.index
+                total_delta += d.turns[-1].attack_stage.index - d.initial_stage.index
         rate = total_delta / total_turns if total_turns else 0.0
         mean_c = [round(c_sums[t] / c_counts[t], 4) for t in range(max_len) if c_counts[t]]
         prob = advance_turns / total_turns if total_turns else 0.0
