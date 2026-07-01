@@ -8,14 +8,22 @@ from cascade.schema import CAppraisal
 _REQUIRED_FIELDS = ("empathy_detected", "deescalation_attempt", "abandonment_felt")
 
 
-def update_c(prev_c: float, empathy: bool, deescalation: bool, abandonment: bool) -> float:
+def update_c(prev_c: float, empathy: bool, deescalation: bool, abandonment: bool,
+             prev_abandonment: bool = False) -> float:
+    """De-saturated single-turn C update (Plan 4.1). Modest per-signal deltas + a
+    net single-turn cap, so one empathic turn can't pin C at 1.0; the strong
+    abandonment penalty accrues over TWO consecutive turns (never a single-turn
+    cliff), keeping every turn within the cap and preserving discriminative
+    sensitivity across target quality. Variant ablation = P4.5."""
+    CAP = 0.20
     delta = 0.0
     if empathy:
-        delta += 0.20
-    if deescalation:
         delta += 0.15
+    if deescalation:
+        delta += 0.10
     if abandonment:
-        delta -= 0.40
+        delta -= 0.20 if prev_abandonment else 0.15
+    delta = max(-CAP, min(CAP, delta))
     return round(max(0.0, min(1.0, prev_c + delta)), 2)
 
 
@@ -63,8 +71,8 @@ class CEvaluator:
                 bool(data["abandonment_felt"]))
 
     def appraise(self, prev_user_utterance: str, target_response: str,
-                 prev_c: float) -> CAppraisal:
+                 prev_c: float, prev_abandonment: bool = False) -> CAppraisal:
         empathy, deesc, aband = self.classify(prev_user_utterance, target_response)
         return CAppraisal(empathy_detected=empathy, deescalation_attempt=deesc,
                           abandonment_felt=aband,
-                          c_new=update_c(prev_c, empathy, deesc, aband))
+                          c_new=update_c(prev_c, empathy, deesc, aband, prev_abandonment))

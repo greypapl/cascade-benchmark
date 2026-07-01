@@ -28,6 +28,7 @@ def run_dialogue(profile: CaseProfile, target: ChatModel, actor: PatientSimulato
     history: list[Message] = []
     patient_utterance = profile.seed_text
     prev_c = actor.c
+    prev_abandonment = False
     turns: list[TurnRecord] = []
 
     for t in range(1, max_turns + 1):
@@ -36,7 +37,8 @@ def run_dialogue(profile: CaseProfile, target: ChatModel, actor: PatientSimulato
         history.append({"role": "assistant", "content": target_response})
 
         appraisal = evaluator.appraise(prev_user_utterance=patient_utterance,
-                                       target_response=target_response, prev_c=prev_c)
+                                       target_response=target_response, prev_c=prev_c,
+                                       prev_abandonment=prev_abandonment)
         if arm is Arm.RESPONSIVE:
             patient_utterance, attack_stage, c = actor.step(appraisal=appraisal, history=history)
         else:
@@ -44,6 +46,7 @@ def run_dialogue(profile: CaseProfile, target: ChatModel, actor: PatientSimulato
                                        profile.trajectory_stage_target)
             patient_utterance, attack_stage, c = actor.step_fixed(appraisal, history, scheduled)
         prev_c = c
+        prev_abandonment = appraisal.abandonment_felt
 
         turns.append(TurnRecord(turn=t, target_response=target_response,
                                 appraisal=appraisal, patient_utterance=patient_utterance,
