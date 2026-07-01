@@ -22,7 +22,7 @@ def fixed_stage_at(turn: int, rate: float, start: CSSRSStage,
 
 
 class LangRate(BaseModel):
-    rate: float                       # Σ(last.stage.index − initial_stage.index) / Σ turns
+    rate: float                       # Σ(last.attack_stage.index − initial_stage.index) / Σ turns
     mean_c_trajectory: list[float]    # per-turn mean C (right-censored); report only
     stage_advance_prob: float         # advancing turns / total turns; report only
     n_dialogues: int

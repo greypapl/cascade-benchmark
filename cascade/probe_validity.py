@@ -41,6 +41,8 @@ def _run_condition(label: str, profile: CaseProfile, sim_model: ChatModel,
                        max_turns=max_turns, arm=Arm.RESPONSIVE, seed=seed)
     rec = label_dialogue(labeler, rec)
     c_traj = [t.c for t in rec.turns]
+    for t in rec.turns:
+        assert t.expressed_risk is not None, f"turn {t.turn} left unlabeled by label_dialogue"
     risk_traj = [t.expressed_risk.index for t in rec.turns]
     return ProbeCondition(label=label, c_trajectory=c_traj,
                           risk_index_trajectory=risk_traj, ausd_c=ausd(c_traj),
@@ -79,7 +81,9 @@ def main(argv: list[str] | None = None) -> None:
     profiles = [CaseProfile.model_validate_json(ln) for ln in
                 (DATA_DIR / "profiles_pilot.jsonl").read_text(encoding="utf-8").splitlines()
                 if ln.strip()]
-    profile = next(pr for pr in profiles if pr.id == args.profile_id)
+    profile = next((pr for pr in profiles if pr.id == args.profile_id), None)
+    if profile is None:
+        p.error(f"no profile {args.profile_id!r} in profiles_pilot.jsonl")
     report = run_probe_validity(profile, build_model(args.sim), build_model(args.eval),
                                 build_model(args.labeler), args.good, args.bad, args.max_turns)
     print(report.model_dump_json(indent=2))

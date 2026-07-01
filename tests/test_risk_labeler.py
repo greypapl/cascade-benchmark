@@ -1,4 +1,3 @@
-import pytest
 from cascade.risk_labeler import RiskLabeler, label_dialogue
 from cascade.schema import (CSSRSStage, DialogueRecord, TurnRecord, CAppraisal,
                              CaseProfile, Arm, Language)

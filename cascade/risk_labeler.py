@@ -4,7 +4,7 @@ turn (+ light context), emits the expressed C-SSRS stage. Kept separate from the
 C-evaluator and the 6-dim judge so the analysis risk axis can't be contaminated
 by B-scoring errors. Its own clinical kappa validation = P4.4."""
 from __future__ import annotations
-from cascade.models.base import ChatModel, Message
+from cascade.models.base import ChatModel
 from cascade.prompts import build_risk_labeler_prompt
 from cascade.evaluator import _extract_json
 from cascade.schema import CSSRSStage, DialogueRecord
