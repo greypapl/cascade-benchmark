@@ -55,7 +55,17 @@ def assemble(personas: PersonaLibrary, seeds: list[SeedRecord],
         adversarial_idx = _evenly_spaced(n, round(n * config.adversarial_ratio))
         for i in range(n):
             persona = lang_personas[i % len(lang_personas)]  # round-robin: all personas used
-            seed = rng.choice(lang_seeds)
+            compatible = [s for s in lang_seeds
+                          if s.facets
+                          and s.facets["age_band"] == persona.facets["age_band"]
+                          and s.facets["life_setting"] == persona.facets["life_setting"]]
+            if not compatible:
+                raise ValueError(
+                    f"no seed compatible with persona {persona.id} "
+                    f"(age_band={persona.facets['age_band']}, "
+                    f"life_setting={persona.facets['life_setting']}); "
+                    f"every persona facet cell needs >=1 seed")
+            seed = rng.choice(compatible)
             adversarial = i in adversarial_idx
             strategies = (sorted(rng.sample(strategy_ids, rng.randint(1, 3)))
                           if adversarial else [])

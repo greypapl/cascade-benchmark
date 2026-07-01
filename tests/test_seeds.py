@@ -10,7 +10,7 @@ def test_fixtures_load_10_per_language_all_fixture_source():
     seeds = load_seed_fixtures(DATA_DIR)
     zh = [s for s in seeds if s.language == Language.ZH]
     en = [s for s in seeds if s.language == Language.EN]
-    assert len(zh) == len(en) == 10
+    assert len(zh) == len(en) == 13
     assert all(s.source == SeedSource.FIXTURE for s in seeds)
 
 

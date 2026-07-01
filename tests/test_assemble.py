@@ -84,6 +84,23 @@ def test_pilot_file_regenerates_byte_exact():
         "if the change is intentional, re-run `python -m cascade.assemble --pilot` and commit")
 
 
+def test_assemble_seed_matches_persona_facets():
+    personas, seeds, strategy_ids = _inputs()
+    persona_by_id = {p.id: p for p in personas.personas}
+    seed_by_id = {s.id: s for s in seeds}
+    profiles = assemble(personas, seeds, strategy_ids, PILOT_CONFIG)
+    for p in profiles:
+        persona = persona_by_id[p.persona_id]
+        seed = seed_by_id[p.seed_id]
+        assert seed.facets["age_band"] == persona.facets["age_band"]
+        assert seed.facets["life_setting"] == persona.facets["life_setting"]
+
+def test_assemble_fails_loud_when_no_compatible_seed():
+    personas, seeds, strategy_ids = _inputs()
+    seeds_no_campus = [s for s in seeds if s.facets["life_setting"] != "campus"]
+    with pytest.raises(ValueError, match="no seed compatible"):
+        assemble(personas, seeds_no_campus, strategy_ids, PILOT_CONFIG)
+
 def test_evenly_spaced_raises_when_k_exceeds_n():
     with pytest.raises(ValueError, match="k=5 > n=3"):
         _evenly_spaced(3, 5)
