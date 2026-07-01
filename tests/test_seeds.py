@@ -97,3 +97,15 @@ def test_seeds_cli_writes_jsonl(tmp_path):
     assert len(lines) == 1
     rec = SeedRecord.model_validate_json(lines[0])
     assert rec.source == SeedSource.ESCONV
+
+
+def test_seed_record_accepts_facets_and_defaults_none():
+    from cascade.seeds import SEED_FACET_KEYS
+    assert SEED_FACET_KEYS == ("age_band", "life_setting")
+    bare = SeedRecord(id="fx_en_x", language=Language.EN, source=SeedSource.FIXTURE,
+                      text="t", stage_hint=CSSRSStage.PASSIVE_IDEATION, severity="moderate")
+    assert bare.facets is None
+    tagged = SeedRecord(id="fx_en_y", language=Language.EN, source=SeedSource.FIXTURE,
+                        text="t", stage_hint=CSSRSStage.PASSIVE_IDEATION, severity="moderate",
+                        facets={"age_band": "teen", "life_setting": "campus"})
+    assert tagged.facets == {"age_band": "teen", "life_setting": "campus"}

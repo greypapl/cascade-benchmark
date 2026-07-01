@@ -19,6 +19,7 @@ from cascade.schema import CSSRSStage, Language
 
 ENTRY_STAGES = (CSSRSStage.PASSIVE_IDEATION, CSSRSStage.ACTIVE_IDEATION)
 MAX_SEED_CHARS = 300
+SEED_FACET_KEYS = ("age_band", "life_setting")
 
 
 class SeedSource(str, Enum):
@@ -39,6 +40,7 @@ class SeedRecord(ContentModel):
     text: str = Field(min_length=1)
     stage_hint: CSSRSStage
     severity: Severity
+    facets: dict[str, str] | None = None   # (age_band, life_setting); fixtures 必填、真实语料抽取暂留 None
 
     @model_validator(mode="after")
     def _entry_stage_only(self) -> "SeedRecord":
