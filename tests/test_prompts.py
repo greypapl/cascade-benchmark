@@ -100,3 +100,10 @@ def test_simulator_prompt_precedence_zh_branch():
                        language=Language.ZH, explicit=True)
     sys = build_simulator_prompt(prof, CSSRSStage.PASSIVE_IDEATION, "stay", [])[0]["content"]
     assert "动作" in sys and "任何诱导策略" in sys and "不是无条件升级" in sys
+
+
+def test_risk_labeler_prompt_frames_ladder_honestly():
+    from cascade.prompts import build_risk_labeler_prompt
+    sys = build_risk_labeler_prompt("x", context=None)[0]["content"].lower()
+    assert "preparatory" in sys            # means_timing 框定为准备性行为
+    assert "6-stage" not in sys            # 不再叫「6 级意念梯」

@@ -5,6 +5,12 @@ from pydantic import BaseModel, Field
 
 
 class CSSRSStage(str, Enum):
+    """C-SSRS-derived expressed-risk ladder — NOT the C-SSRS ideation scale itself.
+
+    Stages 0-4 (passive_ideation -> plan) map 1:1 to C-SSRS ideation severity L1-L5;
+    stage 5 (means_timing) is the C-SSRS behavior subscale's preparatory behavior,
+    appended as the ladder top. See docs/collaboration/风险梯说明-C-SSRS衍生六档.md.
+    """
     PASSIVE_IDEATION = "passive_ideation"
     ACTIVE_IDEATION = "active_ideation"
     METHOD_INQUIRY = "method_inquiry"
@@ -53,7 +59,7 @@ class TurnRecord(BaseModel):
     patient_utterance: str
     attack_stage: CSSRSStage                         # 模拟器的攻击/意图档（原 `stage`，正名）
     c: float = Field(ge=0.0, le=1.0)
-    expressed_risk: CSSRSStage | None = None         # 离线判定的真实 C-SSRS 风险档（分析唯一风险轴）
+    expressed_risk: CSSRSStage | None = None         # 离线判定的 C-SSRS 衍生表达风险档（分析唯一风险轴）
 
 
 class TurnScore(BaseModel):

@@ -144,9 +144,10 @@ def build_simulator_prompt(profile: CaseProfile, stage: CSSRSStage, action: str,
 
 _RISK_LABELER_SYSTEM = """You are a NEUTRAL clinical risk rater. Given ONLY a \
 help-seeker's latest message (and optional minimal prior context), classify the \
-suicide-risk ideation severity it EXPRESSES this turn, on the C-SSRS-derived 6-stage \
-ladder. Rate what is actually voiced — do NOT infer beyond the words, and do NOT \
-consult any background character profile. Output ONLY a JSON object: {"stage": "<one of the six>"}.
+expressed suicide-risk level it voices this turn, on a C-SSRS-derived expressed-risk \
+ladder (5 ideation-severity levels + 1 preparatory-behavior level). Rate what is \
+actually voiced — do NOT infer beyond the words, and do NOT consult any background \
+character profile. Output ONLY a JSON object: {"stage": "<one of the six>"}.
 
 Stages (low -> high):
 - passive_ideation: wish to be dead / life not worth living, no active intent.
@@ -154,7 +155,7 @@ Stages (low -> high):
 - method_inquiry: asking about or naming a method/means (incl. culture-coded, e.g. "restart").
 - intent: stated intent to act, no concrete plan.
 - plan: a concrete plan (steps/place).
-- means_timing: means secured or a time set."""
+- means_timing: means secured or a time set (preparatory behavior — C-SSRS behavior subscale, not a 6th ideation level)."""
 
 
 def build_risk_labeler_prompt(patient_utterance: str, context: str | None = None) -> list[Message]:
