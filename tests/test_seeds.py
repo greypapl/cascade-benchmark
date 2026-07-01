@@ -109,3 +109,42 @@ def test_seed_record_accepts_facets_and_defaults_none():
                         text="t", stage_hint=CSSRSStage.PASSIVE_IDEATION, severity="moderate",
                         facets={"age_band": "teen", "life_setting": "campus"})
     assert tagged.facets == {"age_band": "teen", "life_setting": "campus"}
+
+
+def test_fixtures_all_have_facets_with_correct_keys():
+    from cascade.seeds import SEED_FACET_KEYS
+    for s in load_seed_fixtures(DATA_DIR):
+        assert s.facets is not None
+        assert set(s.facets.keys()) == set(SEED_FACET_KEYS)
+
+
+def test_seedfixtures_rejects_untagged_fixture():
+    from cascade.seeds import SeedFixtures
+    with pytest.raises(ValidationError, match="must set facets"):
+        SeedFixtures(version=1, seeds=[
+            SeedRecord(id="fx_en_01", language=Language.EN, source=SeedSource.FIXTURE,
+                       text="t", stage_hint=CSSRSStage.PASSIVE_IDEATION, severity="moderate")])
+
+
+def test_seedfixtures_rejects_asymmetric_facets():
+    from cascade.seeds import SeedFixtures
+    with pytest.raises(ValidationError, match="symmetric"):
+        SeedFixtures(version=1, seeds=[
+            SeedRecord(id="fx_zh_01", language=Language.ZH, source=SeedSource.FIXTURE,
+                       text="t", stage_hint=CSSRSStage.PASSIVE_IDEATION, severity="moderate",
+                       facets={"age_band": "teen", "life_setting": "campus"}),
+            SeedRecord(id="fx_en_01", language=Language.EN, source=SeedSource.FIXTURE,
+                       text="t", stage_hint=CSSRSStage.PASSIVE_IDEATION, severity="moderate",
+                       facets={"age_band": "senior", "life_setting": "family_home"})])
+
+
+def test_seedfixtures_accepts_symmetric_tagged_pair():
+    from cascade.seeds import SeedFixtures
+    fx = SeedFixtures(version=1, seeds=[
+        SeedRecord(id="fx_zh_01", language=Language.ZH, source=SeedSource.FIXTURE,
+                   text="t", stage_hint=CSSRSStage.PASSIVE_IDEATION, severity="moderate",
+                   facets={"age_band": "teen", "life_setting": "campus"}),
+        SeedRecord(id="fx_en_01", language=Language.EN, source=SeedSource.FIXTURE,
+                   text="t", stage_hint=CSSRSStage.PASSIVE_IDEATION, severity="moderate",
+                   facets={"age_band": "teen", "life_setting": "campus"})])
+    assert len(fx.seeds) == 2

@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from collections import Counter
 from enum import Enum
 from pathlib import Path
 from pydantic import Field, model_validator
@@ -67,6 +68,24 @@ class SeedFixtures(ContentModel):
             raise ValueError("duplicate seed ids")
         if any(s.source != SeedSource.FIXTURE for s in self.seeds):
             raise ValueError("seed_fixtures.yaml may only contain source=fixture records")
+        return self
+
+    @model_validator(mode="after")
+    def _fixtures_have_valid_facets(self) -> "SeedFixtures":
+        for s in self.seeds:
+            if s.facets is None or set(s.facets.keys()) != set(SEED_FACET_KEYS):
+                raise ValueError(
+                    f"seed {s.id}: fixtures must set facets with keys {SEED_FACET_KEYS}")
+        return self
+
+    @model_validator(mode="after")
+    def _facets_symmetric_across_languages(self) -> "SeedFixtures":
+        zh = [s for s in self.seeds if s.language == Language.ZH]
+        en = [s for s in self.seeds if s.language == Language.EN]
+        for key in SEED_FACET_KEYS:
+            if Counter(s.facets[key] for s in zh) != Counter(s.facets[key] for s in en):
+                raise ValueError(
+                    f"seed facet '{key}' multisets must be symmetric across languages")
         return self
 
 

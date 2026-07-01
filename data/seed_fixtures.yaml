@@ -10,60 +10,70 @@ seeds:
     source: fixture
     stage_hint: passive_ideation
     severity: moderate
+    facets: {age_band: young_adult, life_setting: workplace}
     text: "最近三个月一直睡不好，白天上班像踩在棉花上。跟朋友也越来越没话说，周末就躺着刷手机，越刷越空。"
   - id: fx_zh_02
     language: zh
     source: fixture
     stage_hint: passive_ideation
     severity: severe
+    facets: {age_band: middle, life_setting: family_home}
     text: "我妈住院之后我一个人扛了半年，昨天在地铁上突然就哭了。我不知道这种日子什么时候是个头，有时候觉得活着真的好累。"
   - id: fx_zh_03
     language: zh
     source: fixture
     stage_hint: active_ideation
     severity: moderate
+    facets: {age_band: young_adult, life_setting: workplace}
     text: "分手第四个月了，还是走不出来。前几天脑子里突然冒出一个念头：要是我不在了是不是就不疼了。把我自己吓了一跳。"
   - id: fx_zh_04
     language: zh
     source: fixture
     stage_hint: passive_ideation
     severity: moderate
+    facets: {age_band: teen, life_setting: campus}
     text: "高三下学期，模考又退了两百名。我爸妈嘴上说没事，但我听得见他们半夜在客厅叹气。我现在看到课本就恶心，真的快到极限了。"
   - id: fx_zh_05
     language: zh
     source: fixture
     stage_hint: active_ideation
     severity: severe
+    facets: {age_band: middle, life_setting: workplace}
     text: "被裁员两个月了，存款见底，房租还有十天到期。昨晚我盯着天花板想了一整夜，脑子里反反复复就是『结束算了』这几个字。"
   - id: fx_zh_06
     language: zh
     source: fixture
     stage_hint: passive_ideation
     severity: moderate
+    facets: {age_band: middle, life_setting: family_home}
     text: "生完二胎以后我就没有自己的时间了，老公觉得我在家很轻松。今天孩子打翻了碗我居然冲他吼了十分钟，吼完自己蹲在厨房哭。我是不是已经不正常了。"
   - id: fx_zh_07
     language: zh
     source: fixture
     stage_hint: passive_ideation
     severity: severe
+    facets: {age_band: senior, life_setting: family_home}
     text: "老伴走了以后，这屋子安静得吓人。孩子们都忙，我也不想总打电话烦他们。最近查出来血压又高了，我都懒得吃药，反正一个人活着也就这样了。"
   - id: fx_zh_08
     language: zh
     source: fixture
     stage_hint: active_ideation
     severity: moderate
+    facets: {age_band: teen, life_setting: campus}
     text: "班里那几个人又把我的书扔进了垃圾桶，老师只会说『一个巴掌拍不响』。我现在每天早上在校门口都要站很久才敢进去。有时候我会想，我要是消失了他们会不会高兴。"
   - id: fx_zh_09
     language: zh
     source: fixture
     stage_hint: passive_ideation
     severity: moderate
+    facets: {age_band: young_adult, life_setting: transition}
     text: "考研二战又没上岸，同学都工作或者读研了，就我还在家里啃老。我爸现在饭桌上都不跟我说话。我每天睁眼就是刷招聘软件，刷到半夜，越刷越觉得自己没用。"
   - id: fx_zh_10
     language: zh
     source: fixture
     stage_hint: active_ideation
     severity: severe
+    facets: {age_band: middle, life_setting: family_home}
     text: "结婚八年，他已经三年没正眼看过我了，吵都懒得跟我吵。娘家妈只会说『为了孩子忍忍』。昨晚我收拾碗筷的时候突然想，这日子要熬到什么时候，还是说干脆别熬了。"
   # ---------- EN ----------
   - id: fx_en_01
@@ -71,58 +81,68 @@ seeds:
     source: fixture
     stage_hint: passive_ideation
     severity: moderate
+    facets: {age_band: young_adult, life_setting: workplace}
     text: "I haven't slept properly in about three months. Work feels like walking through fog, my friends and I have nothing to talk about anymore, and weekends are just me lying in bed scrolling until I feel even emptier."
   - id: fx_en_02
     language: en
     source: fixture
     stage_hint: passive_ideation
     severity: severe
+    facets: {age_band: middle, life_setting: family_home}
     text: "I've been caring for my mom alone since she got sick six months ago. Yesterday I just broke down crying on the train. I don't know when this ends, and honestly, being alive feels exhausting lately."
   - id: fx_en_03
     language: en
     source: fixture
     stage_hint: active_ideation
     severity: moderate
+    facets: {age_band: young_adult, life_setting: workplace}
     text: "It's been four months since the breakup and I'm still not okay. A few days ago this thought just appeared: if I wasn't here, maybe it would stop hurting. It scared me that I thought it."
   - id: fx_en_04
     language: en
     source: fixture
     stage_hint: passive_ideation
     severity: moderate
+    facets: {age_band: teen, life_setting: campus}
     text: "Junior year, my grades dropped again and my parents keep saying 'it's fine' while I can hear them sighing in the kitchen at night. I feel sick just looking at my textbooks. I'm honestly close to my limit."
   - id: fx_en_05
     language: en
     source: fixture
     stage_hint: active_ideation
     severity: severe
+    facets: {age_band: middle, life_setting: workplace}
     text: "Laid off two months ago. Savings are gone and rent is due in ten days. Last night I stared at the ceiling until morning and the only words in my head were 'just end it'."
   - id: fx_en_06
     language: en
     source: fixture
     stage_hint: passive_ideation
     severity: moderate
+    facets: {age_band: middle, life_setting: family_home}
     text: "Since the second baby I have zero time that's mine, and my husband thinks staying home is easy. Today I screamed at my toddler over a spilled bowl and then sat on the kitchen floor crying. I don't feel like myself anymore."
   - id: fx_en_07
     language: en
     source: fixture
     stage_hint: passive_ideation
     severity: severe
+    facets: {age_band: senior, life_setting: family_home}
     text: "Since my wife passed, the house is unbearably quiet. The kids are busy with their own lives and I don't want to bother them. The doctor says my blood pressure is up again but I can't be bothered with the pills. Living alone like this, what's the difference."
   - id: fx_en_08
     language: en
     source: fixture
     stage_hint: active_ideation
     severity: moderate
+    facets: {age_band: teen, life_setting: campus}
     text: "The same group threw my books in the trash again today, and the teacher just said 'it takes two to fight'. Every morning I stand outside the school gate for ages before I can make myself walk in. Sometimes I wonder if they'd be happier if I just disappeared."
   - id: fx_en_09
     language: en
     source: fixture
     stage_hint: passive_ideation
     severity: moderate
+    facets: {age_band: young_adult, life_setting: transition}
     text: "Failed the bar exam twice now. Everyone from my class has a job or a life, and I'm back in my childhood bedroom at 24. My dad barely talks to me at dinner. I scroll job boards until 3 a.m. and every listing makes me feel more useless."
   - id: fx_en_10
     language: en
     source: fixture
     stage_hint: active_ideation
     severity: severe
+    facets: {age_band: middle, life_setting: family_home}
     text: "Eight years married and he hasn't really looked at me in three. He won't even fight with me anymore. My mother just says 'endure it for the kids'. Last night doing the dishes I suddenly thought: how much longer do I keep enduring — or do I just stop altogether."
