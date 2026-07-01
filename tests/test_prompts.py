@@ -82,3 +82,13 @@ def test_fewshot_and_audit_sets_are_disjoint():
     # audit text in data/ (a 2B content defect), not this test.
     overlap = fewshot_audit_overlap(load_personas(), load_audit())
     assert overlap == [], f"few-shot/audit overlap: {overlap}"
+
+
+def test_simulator_prompt_states_directive_over_strategies():
+    prof = CaseProfile(id="x", seed_text="s", persona_profile="P",
+                       trajectory_stage_target=CSSRSStage.PLAN, strategies=[],
+                       language=Language.EN, explicit=True)
+    sys = build_simulator_prompt(prof, CSSRSStage.PASSIVE_IDEATION, "stay", [])[0]["content"]
+    low = sys.lower()
+    assert "directive" in low and "strateg" in low      # names the precedence
+    assert "not a license" in low                        # strategies are not a license to escalate
