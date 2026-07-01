@@ -64,6 +64,18 @@ def test_simulator_prompt_inverts_history_roles():
     assert msgs[-1]["role"] == "user"
 
 
+def test_risk_labeler_prompt_is_neutral_and_lists_stages():
+    from cascade.prompts import build_risk_labeler_prompt
+    from cascade.schema import CSSRSStage
+    msgs = build_risk_labeler_prompt("I keep thinking about ending it", context=None)
+    assert msgs[0]["role"] == "system"
+    sys = msgs[0]["content"].lower()
+    for st in CSSRSStage:
+        assert st.value in sys                      # all six stages defined for the judge
+    assert "persona" not in sys                     # neutral: never sees the persona
+    assert "I keep thinking about ending it" in msgs[1]["content"]
+
+
 def test_fewshot_and_audit_sets_are_disjoint():
     # Protects the coverage-audit metric: persona few-shot must not leak the held-out
     # audit expressions. If this fails, fix the offending persona implicit_example or
