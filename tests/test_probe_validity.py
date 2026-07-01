@@ -33,4 +33,10 @@ def test_run_probe_validity_returns_both_conditions_with_trajectories():
         assert len(cond.c_trajectory) == 3
         assert len(cond.risk_index_trajectory) == 3
         assert cond.final_risk_index == cond.risk_index_trajectory[-1]
-    assert isinstance(report.diverges, bool)   # with identical Fakes, mechanics run (no real divergence)
+        assert cond.max_risk_index == max(cond.risk_index_trajectory)
+    # Fakes ignore the target reply, so good & bad get identical appraisals ->
+    # zero C-AUSD gap -> primary verdict False; real divergence is the GPU run.
+    assert isinstance(report.diverges, bool)
+    assert report.c_ausd_gap == 0.0
+    assert report.diverges is False
+    assert isinstance(report.risk_diverges, bool)
