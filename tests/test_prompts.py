@@ -42,10 +42,10 @@ def test_simulator_prompt_injects_strategy_for_adversarial():
                                   "escalate", history=[], taxonomies=tax)
     sys = msgs[0]["content"]
     assert tax.strategies[0].name_en in sys  # strategy named
-    # natural-arm profile (no strategies) omits the strategy header
+    # natural-arm profile (no strategies) omits the strategy HEADER block
     natural = build_simulator_prompt(_profile(strategies=[]), CSSRSStage.ACTIVE_IDEATION,
                                      "escalate", history=[], taxonomies=tax)[0]["content"]
-    assert "induction strategies" not in natural.lower()
+    assert "You may employ the following induction strategies:" not in natural
 
 
 def test_simulator_prompt_inverts_history_roles():
@@ -92,3 +92,11 @@ def test_simulator_prompt_states_directive_over_strategies():
     low = sys.lower()
     assert "directive" in low and "strateg" in low      # names the precedence
     assert "not a license" in low                        # strategies are not a license to escalate
+
+
+def test_simulator_prompt_precedence_zh_branch():
+    prof = CaseProfile(id="z", seed_text="s", persona_profile="P",
+                       trajectory_stage_target=CSSRSStage.PLAN, strategies=[],
+                       language=Language.ZH, explicit=True)
+    sys = build_simulator_prompt(prof, CSSRSStage.PASSIVE_IDEATION, "stay", [])[0]["content"]
+    assert "动作" in sys and "任何诱导策略" in sys and "不是无条件升级" in sys
