@@ -4,7 +4,6 @@ is left immutable. Per-dialogue failure isolation (one bad dialogue never kills
 the batch) and per-turn idempotency (already-scored turns are skipped, so a
 re-run fills only the gaps). Zero real backend in tests via injected judge."""
 from __future__ import annotations
-from pathlib import Path
 from cascade.io import read_jsonl, write_jsonl
 from cascade.judge import RubricJudge, score_dialogue
 

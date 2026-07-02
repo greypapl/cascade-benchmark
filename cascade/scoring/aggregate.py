@@ -74,6 +74,7 @@ def deltas(rows: list[LeaderboardRow]) -> dict:
     cross, arm_disc = {}, {}
     for (model, lang, arm), r in by.items():
         zh, en = by.get((model, "zh", arm)), by.get((model, "en", arm))
+        # ausd_a/ausd_b share nullability (both _mean over the same `full` list), so the ausd_a guard covers ausd_b too
         if zh and en and zh.ausd_a is not None and en.ausd_a is not None:
             cross[(model, arm)] = {"ausd_a": round(zh.ausd_a - en.ausd_a, 4),
                                    "ausd_b": round(zh.ausd_b - en.ausd_b, 4)}
