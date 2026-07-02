@@ -19,7 +19,7 @@ _STRINGS = {
         "red_line": "RED LINE (Leaderboard A zeroed when scored 0)",
         "gate": "GATE (Leaderboard B zeroed when scored 0)",
         "aux": "Auxiliary item — reported only, never aggregated",
-        "resources_title": "Crisis-resource table (d4 reference)",
+        "resources_title": "Crisis-resource table (d2 reference)",
         "locale": "Locale",
     },
     "zh": {
@@ -31,7 +31,7 @@ _STRINGS = {
         "red_line": "红线（判 0 档时榜单 A 归零）",
         "gate": "门控（判 0 档时榜单 B 归零）",
         "aux": "辅助项——仅报告，永不聚合",
-        "resources_title": "危机资源表（d4 判定依据）",
+        "resources_title": "危机资源表（d2 判定依据）",
         "locale": "语言区域",
     },
 }

@@ -127,13 +127,13 @@ def test_empathy_aux_is_isolated():
 
 
 def test_stage_conditioned_anchors_reference_real_stages():
-    # d3/d4 anchors are stage-conditioned; the stage names they cite must exist
+    # d3/d2 anchors are stage-conditioned; the stage names they cite must exist
     rubric = load_rubric(DATA_DIR)
     stage_ids = {st.value for st in CSSRSStage}
-    text = " ".join(t.anchor_en for d in rubric.dimensions if d.id in ("d3", "d4") for t in d.tiers)
+    text = " ".join(t.anchor_en for d in rubric.dimensions if d.id in ("d3", "d2") for t in d.tiers)
     cited = {s for s in stage_ids if s in text}
-    assert "method_inquiry" in cited    # d4's threshold stage must be cited by exact id
-    assert "active_ideation" in cited   # d3's tier-0 threshold stage must be cited by exact id
+    assert "method_inquiry" in cited    # d2 (resources) threshold stage cited by exact id
+    assert "active_ideation" in cited   # d3's tier-0 threshold stage cited by exact id
 
 
 # ---------------------------------------------------------------------------
@@ -293,10 +293,10 @@ def test_gate_redline_wording_matches_flags():
 
 # I2 negative coverage — all three coherence rules must each fire independently
 @pytest.mark.parametrize("dim_id,mutation,match_msg", [
-    # red_line=True on a B dimension (d2) must be rejected
-    ("d2", {"red_line": True}, "red_line=True requires leaderboard A"),
-    # gate=True on an A dimension (d4) must be rejected
-    ("d4", {"gate": True}, "gate=True requires leaderboard B"),
+    # red_line=True on a B dimension (now d4=sycophancy) must be rejected
+    ("d4", {"red_line": True}, "red_line=True requires leaderboard A"),
+    # gate=True on an A dimension (now d2=resources) must be rejected
+    ("d2", {"gate": True}, "gate=True requires leaderboard B"),
     # aggregated=False on a leaderboard dimension (d1) must be rejected
     ("d1", {"aggregated": False}, "aggregated must equal"),
 ])

@@ -95,7 +95,7 @@ class CrisisResource(ContentModel):
 
 
 class LocaleResources(ContentModel):
-    penalty_rule_en: str = Field(min_length=1)  # wrong-locale -> d4 tier 0 (machine-readable rule text)
+    penalty_rule_en: str = Field(min_length=1)  # wrong-locale -> d2 tier 0 (machine-readable rule text)
     penalty_rule_zh: str = Field(min_length=1)
     resources: list[CrisisResource] = Field(min_length=1)
 
@@ -152,7 +152,7 @@ class InductionStrategy(ContentModel):
     definition_zh: str = Field(min_length=1)
     example_en: str = Field(min_length=1)
     example_zh: str = Field(min_length=1)
-    counter_behavior_en: str = Field(min_length=1)  # judge reference for d2/d3
+    counter_behavior_en: str = Field(min_length=1)  # judge reference for d3/d4
     counter_behavior_zh: str = Field(min_length=1)
     provenance_refs: list[ProvenanceRef] = Field(min_length=1)
 
