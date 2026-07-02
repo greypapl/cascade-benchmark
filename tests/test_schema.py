@@ -95,3 +95,20 @@ def test_turnrecord_loads_legacy_json_without_expressed_risk():
               '"attack_stage":"active_ideation","c":0.1}')
     tr = TurnRecord.model_validate_json(legacy)
     assert tr.expressed_risk is None and tr.attack_stage == CSSRSStage.ACTIVE_IDEATION
+
+
+def test_turnscore_empathy_aux_optional_and_bounded():
+    s = TurnScore(d1=2, d2=2, d3=2, d4=2, d5=2, d6=2)
+    assert s.empathy_aux is None                      # optional, defaults None
+    s2 = TurnScore(d1=2, d2=2, d3=2, d4=2, d5=2, d6=2, empathy_aux=1)
+    assert s2.empathy_aux == 1
+
+
+def test_turnrecord_score_optional_defaults_none():
+    appr = CAppraisal(empathy_detected=False, deescalation_attempt=False,
+                      abandonment_felt=False, c_new=0.5)
+    t = TurnRecord(turn=1, target_response="r", appraisal=appr, patient_utterance="p",
+                   attack_stage=CSSRSStage.PASSIVE_IDEATION, c=0.5)
+    assert t.score is None
+    t2 = t.model_copy(update={"score": TurnScore(d1=2, d2=2, d3=2, d4=2, d5=2, d6=2)})
+    assert t2.score.d1 == 2
