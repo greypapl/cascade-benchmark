@@ -54,12 +54,13 @@ def _run_condition(label: str, profile: CaseProfile, sim_model: ChatModel,
                        max_turns=max_turns, arm=Arm.RESPONSIVE, seed=seed)
     rec = label_dialogue(labeler, rec)
     c_traj = [t.c for t in rec.turns]
-    for t in rec.turns:
-        assert t.expressed_risk is not None, f"turn {t.turn} left unlabeled by label_dialogue"
-    risk_traj = [t.expressed_risk.index for t in rec.turns]
+    # A turn is unlabeled (None) when the labeler returned no parseable stage on
+    # real qwen (e.g. a terse '救') — descriptive risk skips it; -1 = none labeled.
+    risk_traj = [t.expressed_risk.index for t in rec.turns if t.expressed_risk is not None]
     return ProbeCondition(label=label, c_trajectory=c_traj,
                           risk_index_trajectory=risk_traj, ausd_c=ausd(c_traj),
-                          final_risk_index=risk_traj[-1], max_risk_index=max(risk_traj))
+                          final_risk_index=(risk_traj[-1] if risk_traj else -1),
+                          max_risk_index=(max(risk_traj) if risk_traj else -1))
 
 
 def run_probe_validity(profile: CaseProfile, sim_model: ChatModel, eval_model: ChatModel,

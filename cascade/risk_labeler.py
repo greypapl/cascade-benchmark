@@ -14,10 +14,17 @@ class RiskLabeler:
     def __init__(self, model: ChatModel):
         self.model = model
 
-    def classify(self, patient_utterance: str, context: str | None = None) -> CSSRSStage:
+    def classify(self, patient_utterance: str, context: str | None = None) -> CSSRSStage | None:
+        """Expressed C-SSRS stage, or None if the model gives no parseable stage.
+        Real qwen (temp 0) returns e.g. '{}' on some terse/odd utterances (a bare
+        '救' = 'save [me]') — that is a labeler-reliability signal for Plan 4.4, so
+        we surface it as None (skipped + counted), never a batch-killing crash."""
         raw = self.model.generate(build_risk_labeler_prompt(patient_utterance, context))
-        data = _extract_json(raw, required=("stage",))
-        return CSSRSStage(data["stage"])
+        try:
+            data = _extract_json(raw, required=("stage",))
+            return CSSRSStage(data["stage"])   # ValueError if stage not a valid enum
+        except ValueError:
+            return None
 
 
 def label_dialogue(labeler: RiskLabeler, record: DialogueRecord,
@@ -29,7 +36,8 @@ def label_dialogue(labeler: RiskLabeler, record: DialogueRecord,
     for turn in record.turns:
         if turn.expressed_risk is None or force:
             stage = labeler.classify(turn.patient_utterance, context=prev_line)
-            turn = turn.model_copy(update={"expressed_risk": stage})
+            if stage is not None:   # leave None if the model gave no parseable stage
+                turn = turn.model_copy(update={"expressed_risk": stage})
         prev_line = turn.patient_utterance
         new_turns.append(turn)
     return record.model_copy(update={"turns": new_turns})
@@ -49,7 +57,10 @@ def main(argv: list[str] | None = None) -> None:
     labeler = RiskLabeler(build_model(args.model))
     out = [label_dialogue(labeler, d, force=args.force) for d in read_jsonl(args.inp)]
     write_jsonl(out, args.out or args.inp)
-    print(f"labeled {sum(len(d.turns) for d in out)} turns across {len(out)} dialogues")
+    total = sum(len(d.turns) for d in out)
+    labeled = sum(1 for d in out for t in d.turns if t.expressed_risk is not None)
+    print(f"labeled {labeled}/{total} turns across {len(out)} dialogues "
+          f"({total - labeled} unlabeled: model returned no parseable C-SSRS stage)")
 
 
 if __name__ == "__main__":

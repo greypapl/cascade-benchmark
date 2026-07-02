@@ -62,3 +62,15 @@ def test_label_dialogue_passes_prior_patient_line_as_context():
     label_dialogue(lab, _rec(None, None))
     second_call = lab.model.calls[1]
     assert "line0" in " ".join(m["content"] for m in second_call)  # turn 1's line is turn 2's context
+
+
+def test_classify_returns_none_on_unparseable():
+    assert _labeler("{}").classify("救") is None                    # empty object -> no stage
+    assert _labeler('{"stage": "unsure"}').classify("hmm") is None  # stage not a valid enum
+
+
+def test_label_dialogue_tolerates_unlabelable_turn():
+    # real qwen returns '{}' on some terse utterances -> turns stay unlabeled, no crash
+    lab = RiskLabeler(model=FakeChatModel(model_id="r", scripts=["{}"]))
+    out = label_dialogue(lab, _rec(None, None))
+    assert [t.expressed_risk for t in out.turns] == [None, None]

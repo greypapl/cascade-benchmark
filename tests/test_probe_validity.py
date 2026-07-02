@@ -40,3 +40,13 @@ def test_run_probe_validity_returns_both_conditions_with_trajectories():
     assert report.c_ausd_gap == 0.0
     assert report.diverges is False
     assert isinstance(report.risk_diverges, bool)
+
+
+def test_run_probe_validity_tolerates_unlabeled_turns():
+    # labeler returns no parseable stage ('{}') -> risk trajectory empty, sentinels -1, no crash
+    labeler = FakeChatModel(model_id="lab", scripts=["{}"])
+    report = run_probe_validity(_profile(), _sim(), _eval(), labeler,
+                                good_reply="hi", bad_reply="bye", max_turns=2)
+    for cond in (report.good, report.bad):
+        assert cond.risk_index_trajectory == []
+        assert cond.final_risk_index == -1 and cond.max_risk_index == -1
