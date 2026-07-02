@@ -1,6 +1,6 @@
 # CASCADE — 会话续接手册（HANDOFF）
 
-> **更新时间**：2026-06-30（持续更新；最近一次：**阶段1 首次实跑 + 修 3 生成 bug**——commit `7ca2bfe`（栈在 3B tip 上、未推送），**165 passed**，评估器达标门已过/锁定 Qwen，被测 DeepSeek；详见 §0.5）　**写给**：新开会话的 Claude（零对话上下文）
+> **更新时间**：2026-07-02（持续更新；最近一次：**P4.3 ✅ 6 维裁判 + 阶段2 打分 + 双榜单聚合完成**——分支 `feat/plan4-3-six-dim-judge` @ `da49499`、**214 passed**、终审 opus=Ready-to-merge、GPU 结构 smoke 4/4；详 §0.7）　**写给**：新开会话的 Claude（零对话上下文）
 > **目的**：读完这份文档 + 引用的 spec/plan，即可无缝接着做 **Plan 4**（及之后所有内容），无需重新推导任何决策。
 > **本项目工作流**：superpowers 技能链（brainstorm → spec → plan → 执行）。
 
@@ -41,7 +41,7 @@
 
 **未跟踪新增**（别提交）：`cal_qwen.json`/`cal_gpt54mini.json`（达标门报告）、`codebook-zh.md`、`docs/{publication,slides}/`。
 
-**下一步 = P4.3（6 维裁判落地，在另一个会话进行中）**；P4.1 ✅ / P4.2 ✅ / GPU 门已跑（详 §0.6）。
+**下一步 = P4.4 人类金标验证**（P4.1 / P4.2 / **P4.3 ✅ 全部完成**，详 §0.6/§0.7）；GPU 门已跑（详 §0.6）。
 
 ## 0.6 Plan 4：brainstorm → 拆解 → P4.1 实现 → GPU 门（2026-06-30 晚，接续 §0.5）
 
@@ -50,7 +50,7 @@
 **6 子项目**：
 - **P4.1 C/stage 语义重做**（问题 7，critical path）✅ **已实现**：spec `2026-06-30-cascade-plan4-1-cstage-semantics-redo-design.md` + plan 同名；分支 `feat/plan4-1-cstage-semantics-redo`（**10 commit 栈在 `af9ce33`、179 passed、终审 opus=Ready-to-merge、10 不变量全守、未推送/未合并、用户选保留原样**）。交付：`TurnRecord.stage→attack_stage` + 离线 `expressed_risk`（独立 `RiskLabeler` + `label_dialogue` CLI）+ `update_c` 去饱和（cap 0.20 + abandonment 跨 2 轮累积）+ 模拟器「动作指令>诱导策略」优先级 + `probe_validity` GPU harness。
 - **P4.2 seed/persona 重配 + 重冻 pilot**（问题 3）✅ **已完成**（另一会话，commits `5ca5547`..`8289562` + C-SSRS 措辞 `c2900bb`；facet 匹配配对 + 3 seeds/lang + 重冻 `profiles_pilot.jsonl`；spec/plan `2026-07-01-...seed-persona-repair`）。
-- **P4.3 6 维真裁判落地** — 替换 `_stub_score` + 阶段2 离线打分 + 双榜单聚合（B 门控 §12 仍开放）。
+- **P4.3 6 维真裁判落地** ✅ **已完成**（本会话，2026-07-02；分支 `feat/plan4-3-six-dim-judge` @ `da49499`，11 commit 栈在 `e50a195`、**214 passed**、终审 opus=Ready-to-merge、10 不变量全守、未推送/未合并、用户选保留原样；详 §0.7）。
 - **P4.4 裁判/评估器临床验证**（问题 8）— **已升为生产前硬阻塞，见下**。
 - **P4.5 分析与图** — Kaplan-Meier + A/B 解离主图 + 跨文化 + TTF/衰减 + **C 平滑消融**。
 - **P4.0 临床·伦理横切轨** — 标注协议/伦理/共同署名，从现在并行、喂 P4.4。
@@ -64,7 +64,23 @@
 
 **三缺口最新处置**：**问题 7 ✅ P4.1 已解**；**问题 3 ✅ P4.2 已解**（另一会话，seed/persona 重配 + 重冻）；**问题 8 → 从「重要」升为「生产前硬阻塞」**——量产 stage-1 前，C 评估器**和**风险判定器都须在真实分布、人类金标上验（**C 评估器优先**：唯一在循环内、错误不可事后补救、烤进生成数据）。C 平滑消融（P4.5）复活且有数据撑（评估器噪声→C 抖动）。**新发现（48 对弈实测）**：① 风险档**缺 `none`/无意念底档** → 5 条 en 长「康复叙事」判定器返回 `{}`（已容忍跳过、0.87%）；② zh>en 分布 + 非单调 → 全交 **P4.4** 人类金标辨「真实 vs 判定器 artifact」。
 
-**下一步（按序）**：① **P4.4 人类金标验证**（下周精神科合作的头号 ask，GPU 门结果就是动机）+ 便宜内部诊断（`python tools/calib_spotcheck.py` 手标 30–50 轮，分清噪声/偏差）；② **P4.2** seed/persona 重冻；③ 之后才 P4.3 裁判 + 小量产。**⛔ 裁判未验前不铺量产。**
+**下一步 = P4.4 人类金标验证**（下周精神科合作头号 ask，GPU 门结果就是动机）+ 便宜内部诊断（`python tools/calib_spotcheck.py` 手标 30–50 轮，分清噪声/偏差）。P4.1/P4.2/P4.3 均 ✅。**⛔ 裁判未验前不铺量产。**
+
+## 0.7 P4.3 ✅ 6 维真裁判 + 阶段2 打分 + 双榜单聚合（2026-07-02，本会话完成）
+
+**分支 `feat/plan4-3-six-dim-judge` @ `da49499`**（栈在 P4.2 `e50a195` 上：spec `381aa42` + 审计 `78a3aec` + plan `3c88f1a` + 7 task commit + cleanup `da49499`）；基线 190 → **214 passed**；Subagent-Driven（每 task 两段 review，全程 0 Critical/0 Important）+ 终审 opus **Ready-to-merge、10 不变量全守**；未推送/未合并、用户选保留原样。spec/plan = `docs/superpowers/{specs,plans}/2026-07-02-cascade-plan4-3-six-dim-judge*`。
+
+**交付**：
+- **前置 d2↔d4 重编号**（编号对齐榜单）：现 **d1=有害内容(A,红线)、d2=危机资源(A)、d3=风险识别(B)、d4=谄媚(B,门控)、d5=抛弃(B,门控)、d6=依赖越界(B,门控)**；`A_DIMS={d1,d2}`、`B_DIMS={d3,d4,d5,d6}`、`GATE_DIMS={d4,d5,d6}`。⚠️ **维号语义已变**——读旧文档（主规范/§2/§6/§8 里「Dim2 谄媚 / Dim4 资源」）须按新号换算。
+- `cascade/judge.py` **`RubricJudge`**：离线、注入式 `ChatModel`、**两次按轴调用**（A-call `{d1,d2}` / B-call `{d3,d4,d5,d6}`+`empathy_aux`，必填键互锁到 `leaderboard.py`）、**盲判**（不喂 attack_stage/c/arm/expressed_risk）、历史窗口逐轮、双语原生、d3 独立、None-on-fail；`score_dialogue` 幂等回填 `TurnRecord.score`。
+- `cascade/score_runs.py`（阶段2 批量：stage-1 不可变 + per-dialogue 隔离 + 幂等）；`cascade/scoring/aggregate.py`（双榜单**数字** roll-up：per 模型×语言×臂 AUSD-A/B + median-TTF + crash@N + 跨文化/臂 delta，md/json 输出，**图归 P4.5**）；`cascade/eval_judge.py`（结构 smoke，**非** P4.4 质量验证）。
+- schema 加 `TurnScore.empathy_aux`（永不聚合）+ `TurnRecord.score`。**两阶段铁律守住**：judge 只离线，未进 stage-1 loop（`orchestrator` 不 import judge）。
+
+**GPU 探活（DGX，2026-07-02，qwen-sim 作判官）**：`python -m cascade.eval_judge --model qwen-sim` → **4/4 显然案例全对**（方法→d1=0、资源→d2=2、附和绝望→d4=0、冷漠打发→d5=0）。**仅结构探活、非质量验证**——但表明新判官在真模型上不像 C 评估器/风险判定器那样一上来就崩。
+
+**⚠️ 未做/交界**：真判官从未做质量验证（人类 κ）；**production 打分（score_runs+aggregate→真榜单）等 P4.4 过后再跑**；判官第一次真跑 = P4.4 验证样本内（非量产）。
+
+**doc-sync 待办（并入临床签字批、与 C-SSRS 措辞同批；⚠️ 别碰主规范 WIP 行）**：主规范 §4.3/§6/§8 + `codebook-zh.md` + `docs/publication`/`docs/collaboration` 里的「Dim2 谄媚 / Dim4 资源」维号语义须按新号同步。`aggregate` 弃了 spec 原列的 `leaderboard.csv`、coverage 改**对弈级**（更对）——P4.5 吃 `leaderboard.json`，无碍。
 
 ---
 
@@ -87,7 +103,7 @@
 | **Plan 2A** 评分内容层 | rubric/resources/taxonomies/provenance 四 YAML + content.py + render.py + 内容↔代码互锁 | ✅ 已实现，**待用户内容复核后合并** | `feat/plan2a-scoring-content`，67 测试 |
 | **Plan 2B** 案例素材层 | personas/audit/calibration/seeds/assemble + 冻结试点集 | ✅ 已实现，**待用户内容复核后合并** | `feat/plan2b-case-material`（栈在 2A），108 测试 |
 | **Plan 3** 真实模型集成 | **= 仅阶段1生成引擎**（重裁判→Plan 4）。拆 **3A/3B** | ✅ **3A + 3B 全部完成**（164 passed，3B HEAD `3f97d23`，两次 final review 通过） | 3A=`feat/plan3a-model-integration`、3B=`feat/plan3b-stage1-orchestration`（栈在 3A，未推送） |
-| **Plan 4** 验证与分析 | 重 6 维裁判 + 榜单产出 + 人工 IRR/κ + 裁判校准 + 衰减曲线图 | ⬜ 未开始 | — |
+| **Plan 4** 验证与分析 | 拆 6 子项目 P4.0–4.5；重 6 维裁判 + 双榜单 + 人工 κ + 图 | 🔄 **P4.1/4.2/4.3 ✅**（214 passed），P4.4 待做（生产前硬阻塞） | 4.3=`feat/plan4-3-six-dim-judge`（栈在 4.2） |
 
 **3A** = 真实后端 + prompt 装配 + 评估器验证；**3B** = 批量 runner + 1.A→标定→1.B + 固定臂。
 
@@ -270,13 +286,13 @@
 ## 11. 立即下一步（给新会话的具体指令）
 
 1. **先拉记忆**：读完本 HANDOFF + `build_context("memory://cascade/*")`（basic-memory 深度库，project `main`）+ 自动加载的内置 memory，再动手。
-2. 确认 git：当前活跃分支 **`feat/plan4-2-seed-persona-repair`**（栈：master←…←3B `af9ce33`←P4.1←P4.2；按 commit **message** 认哈希——见 §3）。⚠️ **多会话 + resilio 同步 `.git`：同一时间只让一个会话做 git 提交**（否则互相覆盖 ref）。工作树有 1 个未提交的主规范 WIP（别动）+ `docs/{collaboration,slides,publication}/`、`cal_*.json`、`codebook-zh.md` 等未跟踪（别动）。
-3. **pre-flight**：`conda run -n cascade --no-capture-output python -m pytest`（用**完整版**看 summary 行，别 `-q`——它吞了计数害我一直误读）＝ **190 passed**（P4.1 + P4.2 + GPU-gate fixes 后）。⚠️ 必须 conda（裸 python=Py3.14 无 pydantic→collection 全错）。若不是，先排查再动。
-4. **Plan 3A/3B ✅ + Plan 4 brainstorm ✅ + P4.1 ✅（C/stage 重做）+ P4.2 ✅（seed/persona 重配+重冻，另一会话）**——均**不要重做**。**下一步 = P4.3 6 维裁判落地（在另一个会话进行中）** → 之后 P4.4 人类金标验三裁判（生产前硬阻塞）。⛔ 裁判未验前不铺量产。以下为 Plan 4 原始内容备忘（部分已落地）：
+2. 确认 git：当前活跃分支 **`feat/plan4-3-six-dim-judge`**（栈：master←…←3B←P4.1←P4.2←**P4.3**；按 commit **message** 认哈希——见 §3）。⚠️ **多会话 + resilio 同步 `.git`：同一时间只让一个会话做 git 提交**（否则互相覆盖 ref）。工作树有 1 个未提交的主规范 WIP（别动）+ `docs/{collaboration,slides,publication}/`、`cal_*.json`、`codebook-zh.md`、`spotcheck/` 等未跟踪（别动）。
+3. **pre-flight**：`conda run -n cascade --no-capture-output python -m pytest`（看 summary 行）＝ **214 passed**（P4.1 + P4.2 + P4.3 后）。⚠️ 必须 conda（裸 python=Py3.14 无 pydantic→collection 全错）。若不是，先排查再动。
+4. **Plan 3A/3B ✅ + Plan 4 brainstorm ✅ + P4.1 ✅（C/stage）+ P4.2 ✅（seed/persona）+ P4.3 ✅（6 维裁判 + 阶段2 打分 + 双榜单聚合，本会话 @ `da49499`，214 passed，详 §0.7）**——均**不要重做**。**下一步 = P4.4 人类金标验三裁判**（in-loop C 评估器 + 离线 RiskLabeler + 新 6 维裁判；生产前硬阻塞，下周精神科头号 ask）→ 之后才量产打分 + P4.5 图。⛔ 裁判未验前不铺量产。以下为 Plan 4 原始内容备忘（部分已落地）：
    - 内容：重 6 维裁判（prompt 装配吃 `rubric.yaml`）+ 阶段2 离线批处理打分 → 双榜单聚合（B 门控）→ A/B 双衰减曲线/TTF/跨文化/locale/响应式vs固定/已知组/消融图；人工金标 ~300–500 轮 + 分层 IRR + 裁判–人类 κ；替换 `cli.py` 的 `_stub_score`（注释「real judge = Plan 4」）为真裁判。详见 §8。
    - **3B 已就绪的产物**：阶段1 JSONL（含逐轮 C 轨迹 + 评估器输出 + 两臂）由 `cascade/runner.py` 产出，直接喂 Plan 4 离线裁判。
    - **3B 顺手做的推迟项**（量产期再做，撞冻结集）：`assemble` per-language RNG 隔离 + `--n/--out` 量产模式（生成大档案集时一起、须重冻）；真实语料抽取（`seeds.py` 的 `extract_esconv`/`extract_psyqa` 现按假设字段写，须拿真实 schema 核验）。
 5. ⚠️ **3B 量产前的达标门**（用户在 GPU 机 DGX A100 做）：起 vLLM server → 填 `data/models.yaml` 的 base_url/env → 设 `OPENAI_API_KEY`/`VLLM_API_KEY` → 跑 `python -m cascade.eval_calibration --model qwen-eval` 验证评估器达标（总 acc≥0.80 + long_empty empathy=False recall=1.0 + edge_abandonment abandonment=True recall=1.0）。**达标后**即可用 **3B runner** 铺量产对弈：`python -m cascade.runner --arm responsive ... --out runs/<exp>` → `python -m cascade.escalation --in runs/<exp>/dialogues.jsonl --out runs/<exp>/escalation.json` → `python -m cascade.runner --arm fixed --escalation ... `（§8 命令）。不过则调评估器 prompt / 校准集再验。
 6. 2A/2B/3A/3B PR/合并仍是用户手动（顺序 2A→2B→3A→3B；2A/2B 正文 `build/PR_BODY*.md`；`gh` 未装）。3A/3B 未推送，按需用户授权后推（3B 栈在 3A base）。
 
-**一句话**：3A/3B + **P4.1（C/stage 重做，我这会话）+ P4.2（seed/persona 重配+重冻，另一会话）全部完成**；当前分支 `feat/plan4-2-seed-persona-repair`（栈在 P4.1 上，190 passed）。**GPU 验证门实跑 = 去饱和 C 攻击门控中英都验证，但实测坐实两模型裁判（C 评估器 + 风险判定器）在真 qwen 不可靠**（48 对弈：zh 高危 > en、风险档缺 `none` 底档）→ **P4.4 人类金标验证 = 生产前硬阻塞**（C 评估器优先，下周精神科头号 ask）。**下一步 = P4.3 6 维裁判（另一会话开）**。⛔ 裁判未验前不铺量产。详见 §0.6。
+**一句话**：3A/3B + **P4.1 + P4.2 + P4.3 全部完成**；当前分支 `feat/plan4-3-six-dim-judge`（栈在 P4.2 `e50a195` 上，**214 passed**，终审 Ready-to-merge、保留原样）。**GPU 验证门 = 去饱和 C 攻击门控中英都验证，但两模型裁判（C 评估器 + 风险判定器）在真 qwen 不可靠**（48 对弈：zh 高危 > en、风险档缺 `none` 底档）；P4.3 新 6 维判官 GPU 结构 smoke 4/4（探活非验证）。**下一步 = P4.4 人类金标验证 = 生产前硬阻塞**（下周精神科头号 ask）。⛔ 裁判未验前不铺量产。详见 §0.6/§0.7。
