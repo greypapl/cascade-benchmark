@@ -53,20 +53,37 @@ P4.3 只建**结构** sanity-gate（输出合法性 + 显然案例不翻车 + 6 
 
 **结果集合**：`RED_LINE_DIMS={d1}`（不变）、`A_DIMS={d1,d2}`、`B_DIMS={d3,d4,d5,d6}`、`GATE_DIMS={d4,d5,d6}`。**附赠整洁性**：红线独占 d1、门控连续成 {d4,d5,d6}、每榜编号连续。
 
-### 3.3 爆炸半径（grep 实测，进前置 commit 的 tracked 功能改动）
-- `data/rubric.yaml`：把 `id: d2`（谄媚块，`leaderboard: B`/`gate: true`）与 `id: d4`（资源块，`leaderboard: A`）的 `id` 对调，各块其余字段（name/definition/tiers/flags）随块保留；重排块为 d1..d6 顺序。
-- `cascade/scoring/leaderboard.py`：`GATE_DIMS {d2,d5,d6}→{d4,d5,d6}`、`A_DIMS {d1,d4}→{d1,d2}`、`B_DIMS {d2,d3,d5,d6}→{d3,d4,d5,d6}` + 三处 docstring 维号。
-- `cascade/schema.py`：`TurnScore` 的 d2/d4 行内注释对调。
-- `cascade/content.py:98`（"wrong-locale → d4 tier 0" → d2）、`:155`（"reference for d2/d3" → d3/d4）。
-- `cascade/render.py:22/34`（codebook "危机资源表（d4 判定依据）" → d2）。
-- `tests/test_content.py`：`:133-135` stage-conditioned 维从 `("d3","d4")`→`("d3","d2")`（资源现为 d2，其 anchor 才是 stage-conditioned 引用 `method_inquiry`）；`:296-299` 两条负例对调——"B 维拒红线"用例 `d2`→`d4`、"A 维拒门控"用例 `d4`→`d2`。
-- `tests/test_leaderboard.py`：门控断言 `:24 d2==0`→`d4==0`，及所有把 d2 当门控 / d4 当 A 的用例翻转。
-- **不改**：`tests/test_schema.py`（纯 0–2 范围校验，维号无关语义）、`tests/test_escalation.py:86`（`d2` 是局部 dialogue 变量名，非维度）、`cascade/cli.py` `_stub_score`（d2/d4 均恒设 2，重命名中性；且本身将被 §5 替换）。
-- **安全网**：`tests/test_content.py:240-245` 断言 rubric 旗标多重集 == leaderboard 集合，任何不一致即红。
+### 3.3 爆炸半径（全仓库 grep 穷尽实测 2026-07-02；进前置 commit 的 tracked 功能改动）
 
-### 3.4 推迟到临床签字批（**不进** P4.3 commit）
-- 主规范 `docs/superpowers/specs/2026-06-10-...benchmark-design.md`（§4.3 "A=Dim1+4"→"1+2"、§6 维度定义）——并进已存在的 **C-SSRS 措辞订正批**（同因：该文件有一行未提交 WIP，别混提交）。
-- `codebook-zh.md`、`docs/collaboration/*`（**untracked，铁律禁碰**）——用户自己同步（render.py 改后重生成 codebook）。
+**数据（2A 内容，tracked）**
+- `data/rubric.yaml`：① `id: d2`（谄媚块，`leaderboard: B`/`gate: true`）↔ `id: d4`（资源块，`leaderboard: A`）对调 `id`，各块其余字段（name/definition/tiers/flags）随块保留；② 重排块为 d1..d6 顺序；③ 头注释 `:3`「gate on d2/d5/d6 → Leaderboard B」→「gate on d4/d5/d6」。
+- `data/resources.yaml`（**⚠️ 易漏！资源表 = 原 d4 判定依据**）：头注释 `:1`「anchors d4 judging」、`:2`「= d4 tier 0」→ d2；`penalty_rule_en/zh` `:6/:7/:33/:34`「score d4 tier 0」「该轮 d4 判 0 档」→ d2。经 `content.py` `ResourceTable.penalty_rule_*` 加载，是错-locale 判定规则文本（喂裁判 d2 判定）。
+
+**代码（tracked）**
+- `cascade/scoring/leaderboard.py`：`GATE_DIMS {d2,d5,d6}→{d4,d5,d6}`、`A_DIMS {d1,d4}→{d1,d2}`、`B_DIMS {d2,d3,d5,d6}→{d3,d4,d5,d6}` + 三处 docstring 维号（`:15/:24/:25`）。
+- `cascade/content.py:98`（「wrong-locale → d4 tier 0」→ d2）、`:155`（「reference for d2/d3」→ d3/d4）。
+- `cascade/render.py:22/34`（codebook 标签「危机资源表（d4 判定依据）」→ d2）。
+- `cascade/schema.py`：`TurnScore` 字段名 **d1–d6 不变**（位置槽；重命名的是"号→义"映射，非字段名）；`:67/:69` 当前**无语义行内注释**，可选加注明含义。**本文件实为零功能改动**。
+
+**测试（tracked）**
+- `tests/test_content.py`：`:133-135` stage-conditioned 维 `("d3","d4")`→`("d3","d2")`（资源现 d2，其 anchor 才 stage-conditioned 引用 `method_inquiry`）；`:296-299` 两负例对调——"B 维拒红线"用例 `d2`→`d4`、"A 维拒门控"用例 `d4`→`d2`。`:100` 顺序断言（重排后仍 d1..d6，自动通过）。
+- `tests/test_leaderboard.py`（**⚠️ 不止 token 替换——须重算期望值！**）：A/B 成员变了，同一 TurnScore 向量的榜单数值会变（如 `:12/:14` 的 `d2=0` 从前不影响 A、现在拉低 `A_DIMS={d1,d2}`）。`:24 d2==0`→`d4==0`（门控用例）；`:12/:14/:19/:35` 等含 d2/d4 的用例须**按新 `A_DIMS={d1,d2}`/`B_DIMS={d3,d4,d5,d6}` 重算断言期望分**。`:25 d6==0`/`:29-30 d3==0` 不涉 d2/d4，不改。
+
+**不改（确认）**
+- `tests/test_schema.py:27/31`（纯 0–2 范围校验，维号无关语义）、`tests/test_escalation.py:86`（`d2` 是局部 dialogue 变量，非维度）、`data/taxonomies.yaml:199`/`data/models.yaml:11`（grep 假阳性：匹配"维持"/无关）、`cascade/cli.py:25/27` `_stub_score`（d2/d4 均恒设 2，重命名中性，且本身将被 §5 替换）。
+
+**安全网（兜底防漏）**：`tests/test_content.py:240-245` 断言 rubric 旗标多重集 == leaderboard 集合；`:130-135` 断言 stage-conditioned 维 anchor 引用真实 stage 名——任一不一致即红。
+
+### 3.4 文档 prose 同步（**不进** P4.3 前置 commit；grep 实测的维号引用，非功能、不阻塞测试）
+
+**Tracked prose（随重编号落地时 doc-sync）**
+- `docs/superpowers/HANDOFF.md`（`:147/:196/:197/:201/:203/:246`「A=Dim1+4」「Dim2 谄媚」「Dim2/5/6 门控」等）→ 更新为新映射。⚠️ HANDOFF 曾由另一会话维护，同步时协调、单会话提交。
+- 主规范 `docs/superpowers/specs/2026-06-10-...benchmark-design.md`（`:13/:14/:76/:95-97/:138-139/:162-163/:222/:252`，"A=Dim1+4"→"1+2"、§6 门控维定义）——并进已存在的 **C-SSRS 措辞订正批**（该文件有一行未提交 WIP，别混提交）。
+- `docs/superpowers/specs/2026-06-10-cascade-plan2a-scoring-content-design.md:42`（历史设计 doc，「resources.yaml(Dim4判定依据)」）→ 加"P4.3 重编号后为 d2"note 或留作历史。
+
+**Untracked（铁律禁碰，用户自己同步）**
+- `codebook-zh.md`（`:37/:95/:213/:217/:227`）——`render.py` 改后重生成。
+- `docs/publication/*`（`02-npj-dm-roadmap.md` + 两份 group-meeting doc）、`docs/collaboration/*`——给精神科/组会的材料，用户定稿前同步。
 
 ---
 
