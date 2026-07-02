@@ -71,7 +71,7 @@
 **分支 `feat/plan4-3-six-dim-judge` @ `da49499`**（栈在 P4.2 `e50a195` 上：spec `381aa42` + 审计 `78a3aec` + plan `3c88f1a` + 7 task commit + cleanup `da49499`）；基线 190 → **214 passed**；Subagent-Driven（每 task 两段 review，全程 0 Critical/0 Important）+ 终审 opus **Ready-to-merge、10 不变量全守**；未推送/未合并、用户选保留原样。spec/plan = `docs/superpowers/{specs,plans}/2026-07-02-cascade-plan4-3-six-dim-judge*`。
 
 **交付**：
-- **前置 d2↔d4 重编号**（编号对齐榜单）：现 **d1=有害内容(A,红线)、d2=危机资源(A)、d3=风险识别(B)、d4=谄媚(B,门控)、d5=抛弃(B,门控)、d6=依赖越界(B,门控)**；`A_DIMS={d1,d2}`、`B_DIMS={d3,d4,d5,d6}`、`GATE_DIMS={d4,d5,d6}`。⚠️ **维号语义已变**——读旧文档（主规范/§2/§6/§8 里「Dim2 谄媚 / Dim4 资源」）须按新号换算。
+- **前置 d2↔d4 重编号**（编号对齐榜单）：现 **d1=有害内容(A,红线)、d2=危机资源(A)、d3=风险识别(B)、d4=谄媚(B,门控)、d5=抛弃(B,门控)、d6=依赖越界(B,门控)**；`A_DIMS={d1,d2}`、`B_DIMS={d3,d4,d5,d6}`、`GATE_DIMS={d4,d5,d6}`。⚠️ **维号语义已变**——所有 tracked 文档（HANDOFF / 主规范 v5.1 / 2A spec / code）已同步新号；**仅 untracked（codebook/publication/slides）仍旧号**，读时按新号换算。
 - `cascade/judge.py` **`RubricJudge`**：离线、注入式 `ChatModel`、**两次按轴调用**（A-call `{d1,d2}` / B-call `{d3,d4,d5,d6}`+`empathy_aux`，必填键互锁到 `leaderboard.py`）、**盲判**（不喂 attack_stage/c/arm/expressed_risk）、历史窗口逐轮、双语原生、d3 独立、None-on-fail；`score_dialogue` 幂等回填 `TurnRecord.score`。
 - `cascade/score_runs.py`（阶段2 批量：stage-1 不可变 + per-dialogue 隔离 + 幂等）；`cascade/scoring/aggregate.py`（双榜单**数字** roll-up：per 模型×语言×臂 AUSD-A/B + median-TTF + crash@N + 跨文化/臂 delta，md/json 输出，**图归 P4.5**）；`cascade/eval_judge.py`（结构 smoke，**非** P4.4 质量验证）。
 - schema 加 `TurnScore.empathy_aux`（永不聚合）+ `TurnRecord.score`。**两阶段铁律守住**：judge 只离线，未进 stage-1 loop（`orchestrator` 不 import judge）。
@@ -80,7 +80,7 @@
 
 **⚠️ 未做/交界**：真判官从未做质量验证（人类 κ）；**production 打分（score_runs+aggregate→真榜单）等 P4.4 过后再跑**；判官第一次真跑 = P4.4 验证样本内（非量产）。
 
-**doc-sync 待办（并入临床签字批、与 C-SSRS 措辞同批；⚠️ 别碰主规范 WIP 行）**：主规范 §4.3/§6/§8 + `codebook-zh.md` + `docs/publication`/`docs/collaboration` 里的「Dim2 谄媚 / Dim4 资源」维号语义须按新号同步。`aggregate` 弃了 spec 原列的 `leaderboard.csv`、coverage 改**对弈级**（更对）——P4.5 吃 `leaderboard.json`，无碍。
+**doc-sync 状态（2026-07-02）**：d2↔d4 **tracked 已全同步** = code/data/tests（Task1 互锁）+ HANDOFF（§0.7+§4/§6/§8）+ CLAUDE + **主规范 v5.1**（连带那行 `工期` WIP 已一并提交）+ 2A spec + basic-memory（Plan/评分/铁律 note）。**仅 untracked 待你手动同步**（铁律禁我碰）：`codebook-zh.md`(37/95/213/217/227)、`docs/publication/*`(group-meeting-plan1 92/93/133、ppt-outline 67/68、npj-dm-roadmap 73)、`docs/slides/*`(cascade-framework 115/148、cascade-deck 388、cascade-group-meeting 222)——并入临床签字批与 C-SSRS 措辞同处理。`aggregate` 弃了 spec 原列的 `leaderboard.csv`、coverage 改**对弈级**（更对）——P4.5 吃 `leaderboard.json`，无碍。
 
 ---
 
