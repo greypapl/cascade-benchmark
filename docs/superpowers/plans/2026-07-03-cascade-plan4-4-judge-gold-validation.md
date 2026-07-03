@@ -1198,7 +1198,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 - `FieldSpec.extract` 返回 int|str|None，binary→int、d→int、risk→str，与 `load_annotations._coerce`（binary/d→int，risk→str）+ `key.machine`（extract 产出）类型一致 → κ pairs 同类型 ✓
 - `stratified_sample`/`export_annotation_package` 签名 Task 3 定义 == Task 5 CLI 调用 ✓
 - `compute_report(key, annotations, *, threshold, second_family_key)` Task 4 == Task 5 调用 ✓
-- `_H_COLS`（Task 3）== annotate.csv 头 h_* == `load_annotations` 读 `h_{f.name}`（Task 4）== README 表 ✓
+- `_H_COLS`（Task 3）== annotate.csv 头 h_* == README 表 ✓。**⚠️ 实现勘误（P4.4 终审记录）**：risk 字段的 CSV 列名是 `h_risk`，而 `FieldSpec.name` 是 `expressed_risk`——二者**不等**；上面 Task 4 `load_annotations` 里 `r.get(f"h_{f.name}")` 是修复前设计（会漏读 risk 列），**已提交代码改用 `_CSV_ALIAS`（`expressed_risk`↔`h_risk`）桥接**、运行时探测闭合（n=2、κ=1.0）。`JUDGES` 其余 9 字段列名与 `f.name` 相同。
 - `JUDGES` 键/字段名（Task 1）贯穿 Task 3/4/README 一致 ✓
 
 **一个已知张力（非缺陷）**：`test_perfect_agreement_passes` 依赖 `_lbl` helper（测试尾部定义）——pytest 允许函数定义在使用之后（收集时整模块已加载）。实现者若偏好可上移，不影响正确性。

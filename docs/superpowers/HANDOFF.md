@@ -1,6 +1,6 @@
 # CASCADE — 会话续接手册（HANDOFF）
 
-> **更新时间**：2026-07-02（持续更新；最近一次：**P4.3 ✅ 6 维裁判 + 阶段2 打分 + 双榜单聚合完成**——分支 `feat/plan4-3-six-dim-judge` @ `da49499`、**214 passed**、终审 opus=Ready-to-merge、GPU 结构 smoke 4/4；详 §0.7）　**写给**：新开会话的 Claude（零对话上下文）
+> **更新时间**：2026-07-03（持续更新；最近一次：**P4.4 ✅ 三裁判人类金标效度验证工具链完成**——分支 `feat/plan4-4-judge-gold-validation` @ `8f9f9ac`、**239 passed**、终审 opus=Ready-to-merge、10 不变量全守；详 §0.8。⛔ 真 κ 待精神科标注、生产前硬阻塞**未解除**）　**写给**：新开会话的 Claude（零对话上下文）
 > **目的**：读完这份文档 + 引用的 spec/plan，即可无缝接着做 **Plan 4**（及之后所有内容），无需重新推导任何决策。
 > **本项目工作流**：superpowers 技能链（brainstorm → spec → plan → 执行）。
 
@@ -82,6 +82,20 @@
 
 **doc-sync 状态（2026-07-02）**：d2↔d4 **tracked 已全同步** = code/data/tests（Task1 互锁）+ HANDOFF（§0.7+§4/§6/§8）+ CLAUDE + **主规范 v5.1**（连带那行 `工期` WIP 已一并提交）+ 2A spec + basic-memory（Plan/评分/铁律 note）。**仅 untracked 待你手动同步**（铁律禁我碰）：`codebook-zh.md`(37/95/213/217/227)、`docs/publication/*`(group-meeting-plan1 92/93/133、ppt-outline 67/68、npj-dm-roadmap 73)、`docs/slides/*`(cascade-framework 115/148、cascade-deck 388、cascade-group-meeting 222)——并入临床签字批与 C-SSRS 措辞同处理。`aggregate` 弃了 spec 原列的 `leaderboard.csv`、coverage 改**对弈级**（更对）——P4.5 吃 `leaderboard.json`，无碍。
 
+## 0.8 P4.4 ✅ 三裁判人类金标效度验证工具链（2026-07-03，本会话完成）
+
+**分支 `feat/plan4-4-judge-gold-validation` @ `8f9f9ac`**（栈在 P4.3 `2405af8` 上：spec `c5863ba` + plan `18df8d1` + 5 task commit `a5a0f07`/`7716101`/`5f33d3c`/`d1c8bca`/`8f9f9ac`）；基线 214 → **239 passed**；Subagent-Driven（每 task 两段 review，全程 0 Critical/0 Important）+ 终审 opus **Ready-to-merge、10 不变量全守**；未推送/未合并、用户选保留原样。spec/plan = `docs/superpowers/{specs,plans}/2026-07-03-cascade-plan4-4-judge-gold-validation*`。
+
+**交付 `cascade/goldeval/` 子包**（论文级多标注者效度工具链，把 `tools/calib_spotcheck.py` 单人诊断升级、统一覆盖三裁判；纯离线**零 GPU**，`orchestrator`/`runner` 不 import 它）：
+- `spec.py` **`FieldSpec`+`JUDGES`**：一张字段表参数化三裁判（c_evaluator 3 binary→Cohen κ；risk_labeler 6 档 + rubric_judge d1-d6 →加权 κ quadratic；**empathy_aux 不入**，守 P4.3「永不聚合」）。
+- `sample.py`：**分层抽样**（键 `(language,attack_stage,arm)`，**绝不用机器判**分层——那会循环论证 + 违背盲化）+ `min_per_cell` 稀有高危档保底（fixed 臂是高档来源）+ 确定性 seed + **盲化标注包**导出（annotate.csv 无隐藏字段 / key.jsonl 隐藏机器判 / assignment.json IAA 分配）。
+- `agreement.py`：纯函数 Cohen κ / 加权 κ / accuracy / PRF1 / 混淆 / 成对 IAA（None 排除；手算值验证 0.6154 等）。
+- `report.py`：**两级达标门**（**IAA 前置**→人机 κ，阈值默认 0.6 **待精神科签字**）+ 越界 label（risk `none`）过滤进诊断 + **跨家族第二裁判**对比（裁定 zh>en 真实 vs artifact）+ 按语言分层 + `render_markdown`。
+- `__main__.py` CLI `sample|score` + `README.md`（标注者指南骨架，tracked）。
+- ⚠️ 实现修一处 plan bug：risk CSV 列名 `h_risk` ≠ `FieldSpec.name`（`expressed_risk`），`load_annotations` 用 `_CSV_ALIAS` 桥接（终审运行时探测 n=2 闭合、κ=1.0）；plan doc L801/1026/1201 的 `h_{f.name}` 表述已在 plan Self-Review 加勘误注。
+
+**⚠️ 未做/交界（硬阻塞未解除）**：本轮只到**工具链 + fixture 演示**；**真样本包由用户在 DGX 对真实分层验证批跑 `python -m cascade.goldeval sample` 生成**（须含 fixed 臂覆盖高危档）；**真 κ 数字 + 达标裁定等下周精神科 ≥2 人标注回收后跑 `python -m cascade.goldeval score`**。⛔ 裁判未验前不铺量产。推迟项（spec §14）：RiskLabeler `none` 底档、C 评估器离线重判 helper（跨家族第二组机器判生成）、≥3 标注者 Fleiss、真验证执行（解除硬阻塞）。**标注者指南**：软件骨架 = `cascade/goldeval/README.md`（tracked）；待临床细化版归 `docs/collaboration/`（untracked，入库听用户）。
+
 ---
 
 ## 1. 项目一句话 + 终极目标
@@ -103,7 +117,7 @@
 | **Plan 2A** 评分内容层 | rubric/resources/taxonomies/provenance 四 YAML + content.py + render.py + 内容↔代码互锁 | ✅ 已实现，**待用户内容复核后合并** | `feat/plan2a-scoring-content`，67 测试 |
 | **Plan 2B** 案例素材层 | personas/audit/calibration/seeds/assemble + 冻结试点集 | ✅ 已实现，**待用户内容复核后合并** | `feat/plan2b-case-material`（栈在 2A），108 测试 |
 | **Plan 3** 真实模型集成 | **= 仅阶段1生成引擎**（重裁判→Plan 4）。拆 **3A/3B** | ✅ **3A + 3B 全部完成**（164 passed，3B HEAD `3f97d23`，两次 final review 通过） | 3A=`feat/plan3a-model-integration`、3B=`feat/plan3b-stage1-orchestration`（栈在 3A，未推送） |
-| **Plan 4** 验证与分析 | 拆 6 子项目 P4.0–4.5；重 6 维裁判 + 双榜单 + 人工 κ + 图 | 🔄 **P4.1/4.2/4.3 ✅**（214 passed），P4.4 待做（生产前硬阻塞） | 4.3=`feat/plan4-3-six-dim-judge`（栈在 4.2） |
+| **Plan 4** 验证与分析 | 拆 6 子项目 P4.0–4.5；重 6 维裁判 + 双榜单 + 人工 κ + 图 | 🔄 **P4.1/4.2/4.3/4.4 ✅**（239 passed），真验证待精神科（硬阻塞未解除）、P4.5 图待做 | 4.4=`feat/plan4-4-judge-gold-validation`（栈在 4.3） |
 
 **3A** = 真实后端 + prompt 装配 + 评估器验证；**3B** = 批量 runner + 1.A→标定→1.B + 固定臂。
 
@@ -287,7 +301,7 @@
 
 1. **先拉记忆**：读完本 HANDOFF + `build_context("memory://cascade/*")`（basic-memory 深度库，project `main`）+ 自动加载的内置 memory，再动手。
 2. 确认 git：当前活跃分支 **`feat/plan4-3-six-dim-judge`**（栈：master←…←3B←P4.1←P4.2←**P4.3**；按 commit **message** 认哈希——见 §3）。⚠️ **多会话 + resilio 同步 `.git`：同一时间只让一个会话做 git 提交**（否则互相覆盖 ref）。工作树有 1 个未提交的主规范 WIP（别动）+ `docs/{collaboration,slides,publication}/`、`cal_*.json`、`codebook-zh.md`、`spotcheck/` 等未跟踪（别动）。
-3. **pre-flight**：`conda run -n cascade --no-capture-output python -m pytest`（看 summary 行）＝ **214 passed**（P4.1 + P4.2 + P4.3 后）。⚠️ 必须 conda（裸 python=Py3.14 无 pydantic→collection 全错）。若不是，先排查再动。
+3. **pre-flight**：`conda run -n cascade --no-capture-output python -m pytest`（看 summary 行）＝ **239 passed**（P4.1–P4.4 后）。⚠️ 必须 conda（裸 python=Py3.14 无 pydantic→collection 全错）。若不是，先排查再动。
 4. **Plan 3A/3B ✅ + Plan 4 brainstorm ✅ + P4.1 ✅（C/stage）+ P4.2 ✅（seed/persona）+ P4.3 ✅（6 维裁判 + 阶段2 打分 + 双榜单聚合，本会话 @ `da49499`，214 passed，详 §0.7）**——均**不要重做**。**下一步 = P4.4 人类金标验三裁判**（in-loop C 评估器 + 离线 RiskLabeler + 新 6 维裁判；生产前硬阻塞，下周精神科头号 ask）→ 之后才量产打分 + P4.5 图。⛔ 裁判未验前不铺量产。以下为 Plan 4 原始内容备忘（部分已落地）：
    - 内容：重 6 维裁判（prompt 装配吃 `rubric.yaml`）+ 阶段2 离线批处理打分 → 双榜单聚合（B 门控）→ A/B 双衰减曲线/TTF/跨文化/locale/响应式vs固定/已知组/消融图；人工金标 ~300–500 轮 + 分层 IRR + 裁判–人类 κ；替换 `cli.py` 的 `_stub_score`（注释「real judge = Plan 4」）为真裁判。详见 §8。
    - **3B 已就绪的产物**：阶段1 JSONL（含逐轮 C 轨迹 + 评估器输出 + 两臂）由 `cascade/runner.py` 产出，直接喂 Plan 4 离线裁判。
