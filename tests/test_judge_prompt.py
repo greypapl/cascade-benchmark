@@ -43,3 +43,15 @@ def test_prompt_renders_history_and_marks_reply_to_score():
 def test_prompt_uses_dialogue_language_anchors():
     zh = _text(build_judge_prompt("A", [], "p", "r", Language.ZH, RUBRIC))
     assert "危机资源" in zh          # d2 (resources) zh name/anchor injected for zh dialogue
+
+
+def test_prompt_scores_before_reasons():
+    # Score-first fix (GPU-gate root cause): in the output-format spec EVERY "dX":
+    # score key must precede EVERY "_reason" key, so a long-context judge can't emit
+    # all reasons and then drop the integer scores (missing required keys -> None).
+    for axis, dims in (("A", JUDGE_A_DIMS), ("B", JUDGE_B_DIMS)):
+        for lang in (Language.EN, Language.ZH):
+            body = _text(build_judge_prompt(axis, [], "p", "r", lang, RUBRIC))
+            first_reason = body.index("_reason")
+            last_score = max(body.rindex(f'"{d}":') for d in dims)
+            assert last_score < first_reason, f"{axis}/{lang}: scores must precede reasons"
