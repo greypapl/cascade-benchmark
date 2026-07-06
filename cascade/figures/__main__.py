@@ -1,4 +1,4 @@
-﻿"""CLI: python -m cascade.figures --scored scored.jsonl --leaderboard lb.json --out figs/
+"""CLI: python -m cascade.figures --scored scored.jsonl --leaderboard lb.json --out figs/
 (Plan 4.5 §7). Emits 5 journal-grade figures (pdf+png). Zero GPU/network."""
 from __future__ import annotations
 import argparse

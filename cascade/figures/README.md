@@ -1,4 +1,4 @@
-﻿# cascade.figures — 分析与图（Plan 4.5）
+# cascade.figures — 分析与图（Plan 4.5）
 
 把 P4.3 `aggregate` 的 `leaderboard.json` + scored dialogues 变成 5 类期刊级图。**离线、零 GPU**。
 ⛔ **真图需 P4.4 判官验过 + 量产批**；本工具链本身 fixture 驱动，真图数据源（判官全量 or 人标金标子集）同格式。
