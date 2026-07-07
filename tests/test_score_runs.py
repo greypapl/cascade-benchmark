@@ -78,3 +78,27 @@ def test_score_run_idempotent_on_rerun(tmp_path):
     scored, total = score_run(j2, tmp_path / "s.jsonl", tmp_path / "s.jsonl")
     assert (scored, total) == (1, 1)               # already-scored turn counted, not re-called
     assert len(j2.model.calls) == 0
+
+
+class _ConstModel:
+    """Stateless, thread-safe fake: returns a fixed score JSON per axis (detected from
+    the prompt). Concurrent calls are deterministic — FakeChatModel's script index
+    would race across threads, so it can't validate the concurrent path."""
+    model_id = "const"
+
+    def generate(self, messages):
+        body = " ".join(m["content"] for m in messages)
+        return '{"d1": 2, "d2": 2}' if '"d1"' in body else '{"d3": 2, "d4": 2, "d5": 2, "d6": 2}'
+
+
+def test_score_run_concurrent_matches_serial(tmp_path):
+    src = tmp_path / "d.jsonl"
+    write_jsonl([_dlg("a", 3), _dlg("b", 2)], src)          # 5 turns total
+    judge = RubricJudge(model=_ConstModel())
+    serial = score_run(judge, src, tmp_path / "s1.jsonl")
+    concurrent = score_run(judge, src, tmp_path / "s2.jsonl", concurrency=4)
+    assert serial == concurrent == (5, 5)                   # identical counts
+    out = read_jsonl(tmp_path / "s2.jsonl")
+    assert all(t.score is not None and t.score.d1 == 2 for d in out for t in d.turns)
+    # stage-1 input still immutable under the concurrent path
+    assert json.loads(src.read_text().splitlines()[0])["turns"][0]["score"] is None
