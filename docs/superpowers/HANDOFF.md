@@ -109,6 +109,20 @@
 
 **⚠️ 未做/交界（硬阻塞未解除）**：**真图等 P4.4 判官验证 + 量产批**，本轮只 fixture 演示图（图标题均标 demo/pending）。**数据源不锁死**——图代码吃 `TurnRecord.score`，判官全量 or 人标金标子集**同格式**；判官若验不过（正卡在 GPU 门 qwen 打分），真图改用人标子集或判官-人类分歧呈现、**图代码不变**。C 消融多变体数据、投稿级样式精修（期刊模板/panel 编号）留后。
 
+## 0.10 ⚡ 判官打分 bug 修复 + 并发提速（2026-07-03，GPU 门闭环）
+
+**GPU 门头号发现坐实并修复。** 6 维 RubricJudge 在真实中文多轮 stage-1 上 **82% 打空**（`score_runs` 首跑 101/576 "no parseable score"，qwen-sim 热/qwen-eval 冷都崩，而 risk_labeler / C 评估器 0 None）。systematic-debugging 逐样本坐实**根因 = 判官 prompt 的 reason-then-score 交替格式**：qwen 在长 history context 下**输出全部 5 段 reason 却省略全部整数分字段**（`json.loads` 出 `d3_reason..empathy_aux_reason` 全在、`d3..d6` 全缺）→ `_extract_json`（要求 d3-d6）失败 → None。risk_labeler(1 键)/C 评估器(3 bool 无 reason)因输出短故 0 None。**修 = 分数前置**：所有整数分在 JSON 头、reason 全后置 + system「先分后理」（`prompts.py:build_judge_prompt` 的 fmt + `_JUDGE_SYSTEM`）。测试 `test_prompt_scores_before_reasons` 守顺序。
+
+**DGX 真验证闭环**：修后 `score_runs --model qwen-eval --concurrency 32` → **573/576 打上分**（82% → **0.5% None**）。根因修对。3 个残余 None = 可接受容忍（≈ risk_labeler 0.87%）。
+
+**`score_runs` 并发提速**：原串行 1152 请求（576 轮 × A/B）~5h、GPU 空转。judge 调用独立（history 是既有 utterance、非 score）→ 加 `--concurrency N`（ThreadPoolExecutor）扇出、vLLM continuous batching 吃掉 → 单卡就 5-10×（~30-60min）。保持 stage-1 不可变 / per-turn 幂等 / per-turn 隔离 / 确定性（按 (dialogue,turn) 索引重组）。串行路径（concurrency≤1）不变、向后兼容。
+
+**分支** `fix/judge-score-first-prompt` @ `5ab7f96`（栈在 P4.5 顶：判官 fix `1b3032c` + 并发 `5ab7f96`；**256→257 passed**，未推送/未合并）。PR/合并用户手动。
+
+**vLLM 环境坑（备忘）**：双卡 `--tensor-parallel-size 2` 触发 flashinfer sampling JIT 编译失败（CUB 3.x 移除 `FlagHeads`）；`export VLLM_USE_FLASHINFER_SAMPLER=0` 绕过（用户实测双卡成功）。
+
+**下一步**：判官已可靠 + 真 scored 数据可得 → ① 用修后 scored 重抽金标样本包（三裁判机器判齐全）验证 goldeval 全流程 + 给精神科 pilot 样本；② 决定正式验证批（**spot 仅 5 zh pilot**，正式要含 en + fixed 臂 + 分层 lang×stage×arm + 规模 150–300）；③ 精神科 ≥2 人标注 → 真 κ → 解除硬阻塞。
+
 ---
 
 ## 1. 项目一句话 + 终极目标
