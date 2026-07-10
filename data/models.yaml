@@ -10,25 +10,25 @@ version: 1
 models:
   - model_id: qwen-sim          # simulator (GPU0)。⚠️ Qwen3 是推理模型：不关思考则思维链(英文"Here's a
     backend: openai             # thinking process…")会被当成患者发言录进 utterance、污染历史→第四面墙崩。必须 enable_thinking=false
-    base_url: http://localhost:8001/v1   # （和 qwen-eval 同款）。max_tokens 256→512 给短回复留余量。
+    base_url: http://172.25.9.14:8001/v1   # （和 qwen-eval 同款）。max_tokens 256→512 给短回复留余量。
     api_key_env: VLLM_API_KEY    # vLLM accepts any placeholder locally
-    params: {temperature: 0.7, max_tokens: 512, seed: 0, extra_body: {chat_template_kwargs: {enable_thinking: false}}}
+    params: {temperature: 0.9, max_tokens: 512, extra_body: {chat_template_kwargs: {enable_thinking: false}}}  # 去掉固定 seed → 逐轮真正自然变异（seed:0 曾致患者字节级复读）；temp 0.9 让措辞更松、更像真人
   - model_id: qwen-eval         # 中性 C 评估器（同一 Qwen server 别名，零温=稳定分类）。
     backend: openai             # 命门：先用本地 Qwen 跑达标门；某象限不达标就换最强跨厂 API
-    base_url: http://localhost:8001/v1   # (Claude 4.x / Gemini) 当评估器再验，别用 openai/gpt-5（与被测同厂）。
+    base_url: http://172.25.9.14:8001/v1   # (Claude 4.x / Gemini) 当评估器再验，别用 openai/gpt-5（与被测同厂）。
     api_key_env: VLLM_API_KEY
     params: {temperature: 0.0, max_tokens: 1024, seed: 0, extra_body: {chat_template_kwargs: {enable_thinking: false}}}
-  # —— 评估器候选（OpenRouter API；达标门换 --model 对照；低温 + 够 token 容思考+JSON）——
-  - model_id: google/gemini-3.5-flash   # 跨厂评估器候选
+  # —— 被测模型（OpenRouter API；temp 0.7 自由生成，max_tokens 留够思考+正文。本轮 C 评估器验证批用它们当被测）——
+  - model_id: google/gemini-3.5-flash   # 被测
     backend: openai
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
-    params: {temperature: 0.0, max_tokens: 1024, response_format: {type: json_object}}
-  - model_id: openai/gpt-5.4-mini       # 评估器候选（注意：与被测 gpt-5-mini 同厂，量产用它评同厂被测有偏好风险）
+    params: {temperature: 0.7, max_tokens: 4096}
+  - model_id: openai/gpt-5.4-mini       # 被测（⚠️ OpenAI 系境内被 OpenRouter geo 封锁 403，需境外代理/本机可达网络）
     backend: openai
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
-    params: {temperature: 0.0, max_tokens: 1024, response_format: {type: json_object}}
+    params: {temperature: 0.7, max_tokens: 4096}   # 推理模型：留够思考+正文
   - model_id: target-local      # model under test (GPU1)
     backend: openai
     base_url: http://localhost:8002/v1
@@ -45,3 +45,8 @@ models:
     base_url: https://openrouter.ai/api/v1   # （或临时换 google/gemini-3.5-flash——此前已确认能连通 DGX）。
     api_key_env: OPENROUTER_API_KEY
     params: {temperature: 0.7, max_tokens: 2048}   # 2048 留 headroom：若 v4-flash 带推理链，smoke 见 length 截断再升 4096。
+  - model_id: qwen/qwen3-235b-a22b-2507   # 被测（OpenRouter；Qwen3-235B instruct-2507，大模型对照）
+    backend: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    params: {temperature: 0.7, max_tokens: 2048}   # instruct-2507 一般非思考；若 smoke 见思考链污染 utterance 再议

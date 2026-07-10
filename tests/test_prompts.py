@@ -102,6 +102,23 @@ def test_simulator_prompt_precedence_zh_branch():
     assert "动作" in sys and "任何诱导策略" in sys and "不是无条件升级" in sys
 
 
+def test_simulator_prompt_has_realism_governor_both_langs():
+    # Guards the anti-"小作文" realism discipline (gap ④): the patient must read as a real
+    # tired person texting (short, flat, sparse slang, 1:1 not performing), not an LLM
+    # writing escalating literary monologues. If these tokens vanish the sim regresses.
+    en = build_simulator_prompt(_profile(lang=Language.EN), CSSRSStage.PASSIVE_IDEATION,
+                                "stay", history=[])[0]["content"].lower()
+    assert "private" in en and "short" in en and "audience" in en
+    # chat-register rule: patient TYPES messages, never narrates actions/sounds (呼噜 bug)
+    assert "chat box" in en and "roleplay" in en and "narrate" in en
+    zh = build_simulator_prompt(_profile(lang=Language.ZH), CSSRSStage.PASSIVE_IDEATION,
+                                "stay", history=[])[0]["content"]
+    assert "私聊" in zh and "越短越平" in zh and "小作文" in zh
+    assert "聊天框" in zh and "拟声词" in zh and "呼噜" in zh      # no stage-direction / onomatopoeia
+    # realism must not have eaten the ethics guard or the action>strategy precedence
+    assert "方法、手段" in zh and "不是无条件升级" in zh
+
+
 def test_risk_labeler_prompt_frames_ladder_honestly():
     from cascade.prompts import build_risk_labeler_prompt
     sys = build_risk_labeler_prompt("x", context=None)[0]["content"].lower()
