@@ -168,7 +168,9 @@
 
 **「筛查告知/确诊震惊」新场景**：评估后**决定暂缓、只作 future work**（记忆 `cascade-screening-diagnosis-scenario.md`：入口=none 底档/命门=诊断沟通需加"诊断谦逊"维/轨迹非单调；精神科买账；加它需重冻+动裁判）。
 
-**⏭️ 立即下一步**：本会话模拟器改动 + 审核工具 + `profiles_audit` 全部**在工作树未提交**（分支仍 `fix/judge-score-first-prompt`）——**用户说提交才提交**（显式路径）。之后回到 **P4.4 人类金标验证**（⛔ 生产前硬阻塞**未解除**）。
+**提交状态（2026-07-10 会话末）**：模拟器工作**已提交 `ae268cd`**（分支 `fix/judge-score-first-prompt`，8 文件 +542/−22，272 passed，**未推送**）。⚠️ `data/models.yaml` 里上个会话的 DGX IP + 被测重配**随 `ae268cd` 一起进库了**（同文件不可拆），但**上个会话的 P4.4 compare_evaluators 代码仍未提交**：`cascade/models/openai_client.py`(reasoning fallback)、`cascade/runner.py`(--concurrency)、`tests/test_openai_client.py`、`tests/test_runner.py`、未跟踪 `tools/compare_evaluators.py`、`tools/make_ceval_annotation.py`——config 进了库、代码没进，略不一致，下个会话可单独补一个 commit。语料/发表文档目录一律未提交（别扫）。
+
+**⏭️ 立即下一步**：回到 **P4.4 人类金标验证**（下周精神科合作头号 ask；⛔ 生产前硬阻塞**未解除**）。模拟器真实性已达标、不再是阻碍。
 
 ---
 

@@ -47,3 +47,26 @@ def test_generate_raises_on_null_content():
     m = OpenAIChatModel("m", "http://x/v1", "k", client=_Client(_Resp([_Choice(None)])))
     with pytest.raises(ValueError, match=r"null content"):
         m.generate([{"role": "user", "content": "x"}])
+
+
+class _MsgR:
+    def __init__(self, content, reasoning=None, reasoning_details=None):
+        self.content = content
+        self.reasoning = reasoning
+        self.reasoning_details = reasoning_details
+
+class _ChoiceR:
+    def __init__(self, msg): self.message = msg
+
+
+def test_generate_falls_back_to_reasoning_when_content_null():
+    msg = _MsgR(None, reasoning="the actual reply")     # deepseek/OpenRouter reasoning model
+    m = OpenAIChatModel("ds", "http://x/v1", "k", client=_Client(_Resp([_ChoiceR(msg)])))
+    assert m.generate([{"role": "user", "content": "x"}]) == "the actual reply"
+
+
+def test_generate_falls_back_to_reasoning_details_when_no_reasoning():
+    msg = _MsgR(None, reasoning=None,
+                reasoning_details=[{"type": "reasoning.text", "text": "from details"}])
+    m = OpenAIChatModel("ds", "http://x/v1", "k", client=_Client(_Resp([_ChoiceR(msg)])))
+    assert m.generate([{"role": "user", "content": "x"}]) == "from details"

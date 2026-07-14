@@ -97,3 +97,12 @@ def test_runner_cli_smoke(tmp_path, monkeypatch):
     R.main(["--arm", "responsive", "--models", "target-a", "--profiles", str(prof),
             "--max-turns", "2", "--out", str(tmp_path / "run")])
     assert len(read_jsonl(tmp_path / "run" / "dialogues.jsonl")) == 1
+
+
+def test_concurrent_runs_all_dialogues(tmp_path):
+    m = run_batch(_profiles(6), ["target-a", "target-b"], Arm.RESPONSIVE, 2, tmp_path,
+                  model_factory=_factory, concurrency=4)
+    recs = read_jsonl(tmp_path / "dialogues.jsonl")
+    assert len(recs) == 12                                          # 6 profiles × 2 models, no dup/loss
+    assert {r.case_profile.id for r in recs} == {f"p{i}" for i in range(6)}
+    assert len(m.entries) == 12 and all(v == "done" for v in m.entries.values())

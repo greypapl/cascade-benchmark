@@ -28,7 +28,15 @@ class OpenAIChatModel:
         choices = getattr(resp, "choices", None)
         if not choices:
             raise ValueError(f"empty choices from {self.model_id}: {resp!r}")
-        content = choices[0].message.content
-        if content is None:
+        msg = choices[0].message
+        content = msg.content
+        if not content:                       # reasoning models (deepseek/OpenRouter) sometimes
+            content = getattr(msg, "reasoning", None)    # put the whole reply in `reasoning`, content=None
+            if not content:
+                details = getattr(msg, "reasoning_details", None) or []
+                content = "\n".join(
+                    ((d.get("text") if isinstance(d, dict) else getattr(d, "text", None)) or "")
+                    for d in details).strip() or None
+        if not content:
             raise ValueError(f"null content from {self.model_id}: {resp!r}")
         return content
