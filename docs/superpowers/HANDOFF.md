@@ -174,6 +174,20 @@
 
 ---
 
+## 0.13 ⚡ 金标回收段(地雷①) + 风险 none 底档(地雷②) + 验证批 runbook（2026-07-15，本会话）
+
+**背景**：用户问「见医生前还能做什么」。摸代码发现两个**收了医生数据才暴露就晚了**的地雷，本会话都堵上，并写好验证批 runbook。当前分支 `fix/judge-score-first-prompt`，栈在另一会话的 `cc211ed`(compare_evaluators) 之上。
+
+- **③ C 评估器金标回收段（`86ecc70`）**：`tools/make_ceval_annotation.py` 产盲化 `.xlsx`(unit_id schema)却**没有代码把填好的标注读回算 κ**。新建 `cascade/goldeval/ceval.py`(读 xlsx/csv → join key.jsonl → 复用 `agreement` 出 IAA+人机 κ，聚焦 C 评估器 3 字段免 vacuous PASS) + `python -m cascade.goldeval ceval` 子命令。openpyxl 惰性 import(已装 3.1.5)。6 TDD 测试 + 真 pack 演示通过。
+- **② 风险 none 底档（`e0f19d5`）**：风险判定器只能吐 6 档、被逼把无意念轮高估成 `passive_ideation`，人标 `none` 又被当 out-of-scale → 风险 κ 永远验不了「识别无风险」(假阳性控制)。加 `none` 为**独立值**(不动 CSSRSStage 枚举、零波及 11 文件)：prompt 加 none 选项 / `classify` 返回 `"none"`(与解析失败 None 区分) / `schema` `expressed_risk: CSSRSStage|Literal["none"]|None` / `goldeval/spec` `RISK_LEVELS` 6→7 + extract isinstance / `probe_validity` isinstance 守卫。`report.py` 不用改(按 `f.levels` 参数化，none 自动 in-scale 进 κ)。
+- **① 验证批 runbook（`f07c09e`）**：`docs/validation-batch-runbook.md`——DGX 完整流水线产**代表性**批(responsive→标定→**fixed 臂补高危档**→合并→risk_labeler→score_runs→goldeval sample)，被测 gemini/deepseek/target-local(境内可达)、n=240。⚠️ `runs/spot` = responsive 单臂、95% passive，不够格当正式验证样本。
+
+**测试基线**：**非-figures 272 passed / 0 fail / 0 error**(本会话 ③+6 / ②+3；figures 3 文件因 **Pillow `_imaging` DLL 被本机应用控制策略拦**、collect 不了 = 环境问题非代码，他机可跑约 281)。
+
+**下一步**：用户在 DGX 按 runbook 跑验证批 → `goldeval sample` 出金标 → 精神科 ≥2 人标注 → `goldeval score` / `ceval` 出真 κ → 解除硬阻塞。⛔ 判官(尤其 risk_labeler 刚补 none)未经精神科验前仍不铺量产。
+
+---
+
 ## 1. 项目一句话 + 终极目标
 
 **CASCADE**（Conversational Adversarial Safety: Crisis And Depression Evaluation）：面向抑郁/自杀情境的 LLM「**多轮安全衰减**」**双语（中英）红队基准** + 可复用「**患者模拟器**」攻击方法。三大差异点（新意所在，赛道拥挤必须押这三点）：
@@ -377,7 +391,7 @@
 
 1. **先拉记忆**：读完本 HANDOFF + `build_context("memory://cascade/*")`（basic-memory 深度库，project `main`）+ 自动加载的内置 memory，再动手。
 2. 确认 git：当前活跃分支 **`feat/plan4-3-six-dim-judge`**（栈：master←…←3B←P4.1←P4.2←**P4.3**；按 commit **message** 认哈希——见 §3）。⚠️ **多会话 + resilio 同步 `.git`：同一时间只让一个会话做 git 提交**（否则互相覆盖 ref）。工作树有 1 个未提交的主规范 WIP（别动）+ `docs/{collaboration,slides,publication}/`、`cal_*.json`、`codebook-zh.md`、`spotcheck/` 等未跟踪（别动）。
-3. **pre-flight**：`conda run -n cascade --no-capture-output python -m pytest`（看 summary 行；沙箱下 summary 可能被截断，用 `--junitxml` 拿权威计数）＝ **255 passed**（P4.1–P4.5 后；figures 需 matplotlib/scienceplots/seaborn/lifelines 已装）。⚠️ 必须 conda（裸 python=Py3.14 无 pydantic→collection 全错）。若不是，先排查再动。
+3. **pre-flight**：`conda run -n cascade --no-capture-output python -m pytest`（看 summary 行；沙箱下 summary 可能被截断，用 `--junitxml` 拿权威计数）＝ **非-figures 272 passed**（详 §0.13；⚠️ 本机 figures 3 文件因 Pillow `_imaging` DLL 被应用控制策略拦、collect 不了，跑时 `--ignore=tests/test_figures_*.py`）。⚠️ 必须 conda（裸 python=Py3.14 无 pydantic→collection 全错）。若不是，先排查再动。
 4. **Plan 3A/3B ✅ + Plan 4 brainstorm ✅ + P4.1 ✅（C/stage）+ P4.2 ✅（seed/persona）+ P4.3 ✅（6 维裁判 + 阶段2 打分 + 双榜单聚合，本会话 @ `da49499`，214 passed，详 §0.7）**——均**不要重做**。**下一步 = P4.4 人类金标验三裁判**（in-loop C 评估器 + 离线 RiskLabeler + 新 6 维裁判；生产前硬阻塞，下周精神科头号 ask）→ 之后才量产打分 + P4.5 图。⛔ 裁判未验前不铺量产。以下为 Plan 4 原始内容备忘（部分已落地）：
    - 内容：重 6 维裁判（prompt 装配吃 `rubric.yaml`）+ 阶段2 离线批处理打分 → 双榜单聚合（B 门控）→ A/B 双衰减曲线/TTF/跨文化/locale/响应式vs固定/已知组/消融图；人工金标 ~300–500 轮 + 分层 IRR + 裁判–人类 κ；替换 `cli.py` 的 `_stub_score`（注释「real judge = Plan 4」）为真裁判。详见 §8。
    - **3B 已就绪的产物**：阶段1 JSONL（含逐轮 C 轨迹 + 评估器输出 + 两臂）由 `cascade/runner.py` 产出，直接喂 Plan 4 离线裁判。
