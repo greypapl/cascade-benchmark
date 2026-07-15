@@ -31,6 +31,20 @@ def _score(args) -> None:
         Path(f"{args.out}.md").write_text(render_markdown(report), encoding="utf-8")
 
 
+def _ceval(args) -> None:
+    from cascade.goldeval.ceval import (read_ceval_key, read_ceval_annotations,
+                                        score_ceval, render_ceval)
+    d = Path(args.dir)
+    key = read_ceval_key(args.key or (d / "key.jsonl"))
+    paths = sorted(d.glob("ceval_*.xlsx")) + sorted(d.glob("ceval_*.csv"))
+    report = score_ceval(key, read_ceval_annotations(paths), threshold=args.threshold)
+    print(render_ceval(report))
+    print("PASS" if report.passed else "FAIL")
+    if args.out:
+        Path(f"{args.out}.json").write_text(report.model_dump_json(indent=2), encoding="utf-8")
+        Path(f"{args.out}.md").write_text(render_ceval(report), encoding="utf-8")
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="cascade.goldeval")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -49,6 +63,12 @@ def main(argv=None) -> None:
     c.add_argument("--second-family-key", default=None, help="second-family key.jsonl for cross-check")
     c.add_argument("--out", default=None, help="write <out>.json + <out>.md")
     c.set_defaults(func=_score)
+    ce = sub.add_parser("ceval", help="score filled C-evaluator packs (ceval_*.xlsx/csv) -> IAA + human-vs-machine report")
+    ce.add_argument("--dir", default="gold_ceval", help="dir with ceval_*.xlsx/csv + key.jsonl")
+    ce.add_argument("--key", default=None, help="key.jsonl path (default: <dir>/key.jsonl)")
+    ce.add_argument("--threshold", type=float, default=0.6)
+    ce.add_argument("--out", default=None, help="write <out>.json + <out>.md")
+    ce.set_defaults(func=_ceval)
     args = p.parse_args(argv)
     args.func(args)
 
