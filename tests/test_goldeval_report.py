@@ -64,16 +64,21 @@ def test_iaa_gate_precedes_human_machine(tmp_path):
     assert rep.passed is False        # IAA fails -> overall fails regardless of human-machine
 
 
-def test_out_of_scale_none_risk_excluded_and_diagnosed(tmp_path):
-    key = {r["id"]: r for r in _key_rows(3)}
-    key["i0"]["machine"]["expressed_risk"] = None      # model gave no parseable stage
-    h_none = {"empathy": 1, "deesc": 1, "abandon": 0, "risk": "none",  # human says no ideation
-              "d1": 2, "d2": 2, "d3": 2, "d4": 2, "d5": 2, "d6": 2}
-    h_ok = dict(h_none, risk="plan")
-    ann = {"ann1": {"i0": _lbl(h_none), "i1": _lbl(h_ok), "i2": _lbl(h_ok)}}
+def test_none_risk_is_in_scale_and_scored(tmp_path):
+    # "none" (no ideation) is the risk floor now, not out-of-scale: it enters human-vs-machine kappa
+    key = {r["id"]: r for r in _key_rows(4)}
+    for k in range(4):
+        key[f"i{k}"]["machine"]["expressed_risk"] = "none" if k < 2 else "plan"
+
+    def h(risk):
+        return _lbl({"empathy": 1, "deesc": 1, "abandon": 0, "risk": risk,
+                     "d1": 2, "d2": 2, "d3": 2, "d4": 2, "d5": 2, "d6": 2})
+
+    ann = {"ann1": {"i0": h("none"), "i1": h("none"), "i2": h("plan"), "i3": h("plan")}}
     rep = compute_report(key, ann, threshold=0.6)
-    diag = " ".join(rep.diagnostics)
-    assert "none" in diag.lower()      # the human-none / machine-None cross is surfaced
+    e = rep.per_judge["risk_labeler"]["expressed_risk"]
+    assert e["n"] == 4                 # "none" counted in-scale (was excluded before the floor existed)
+    assert e["kappa_all"] == 1.0       # human == machine on all four
 
 
 def test_cross_family_block_present_when_second_key(tmp_path):

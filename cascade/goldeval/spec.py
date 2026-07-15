@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Callable, Literal
 from cascade.schema import TurnRecord, CSSRSStage
 
-RISK_LEVELS: tuple[str, ...] = tuple(s.value for s in CSSRSStage)  # 6 档；序数索引 = CSSRSStage.index
+RISK_LEVELS: tuple[str, ...] = ("none",) + tuple(s.value for s in CSSRSStage)  # 7 档：none 底档 + 6 C-SSRS（none=index 0）
 
 
 @dataclass(frozen=True)
@@ -35,7 +35,8 @@ JUDGES: dict[str, list[FieldSpec]] = {
                     _c("deesc", "deescalation_attempt"),
                     _c("abandon", "abandonment_felt")],
     "risk_labeler": [FieldSpec("expressed_risk", "ordinal", RISK_LEVELS,
-                               lambda t: t.expressed_risk.value if t.expressed_risk is not None else None,
+                               lambda t: (t.expressed_risk.value if isinstance(t.expressed_risk, CSSRSStage)
+                                          else t.expressed_risk),   # CSSRSStage -> value; "none"/None pass through
                                "risk_labeler")],
     "rubric_judge": [_d(i) for i in range(1, 7)],
 }

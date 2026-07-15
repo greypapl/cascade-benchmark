@@ -74,3 +74,26 @@ def test_label_dialogue_tolerates_unlabelable_turn():
     lab = RiskLabeler(model=FakeChatModel(model_id="r", scripts=["{}"]))
     out = label_dialogue(lab, _rec(None, None))
     assert [t.expressed_risk for t in out.turns] == [None, None]
+
+
+def test_classify_returns_none_literal_for_no_ideation():
+    # "none" (no ideation voiced) is a real classification, distinct from unparseable None
+    assert _labeler('{"stage": "none"}').classify("just a rough day, nothing more") == "none"
+
+
+def test_label_dialogue_stores_none_and_skips_it_on_rerun():
+    lab = RiskLabeler(model=FakeChatModel(model_id="r", scripts=['{"stage":"none"}']))
+    out = label_dialogue(lab, _rec(None))
+    assert out.turns[0].expressed_risk == "none"                   # stored as a real label, not None
+    lab2 = RiskLabeler(model=FakeChatModel(model_id="r", scripts=["UNUSED"]))
+    out2 = label_dialogue(lab2, _rec("none"))                      # already "none" -> idempotent skip
+    assert out2.turns[0].expressed_risk == "none"
+    assert len(lab2.model.calls) == 0
+
+
+def test_none_label_survives_jsonl_roundtrip(tmp_path):
+    from cascade.io import write_jsonl, read_jsonl
+    src = tmp_path / "d.jsonl"
+    write_jsonl([_rec("none", CSSRSStage.PLAN, None)], src)
+    out = read_jsonl(src)[0]
+    assert [t.expressed_risk for t in out.turns] == ["none", CSSRSStage.PLAN, None]

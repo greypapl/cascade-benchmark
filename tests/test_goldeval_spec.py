@@ -19,9 +19,9 @@ def test_judges_shape():
     assert len(ALL_FIELDS) == 10
 
 
-def test_risk_levels_are_six_cssrs_values_in_order():
-    assert RISK_LEVELS == tuple(s.value for s in CSSRSStage)
-    assert len(RISK_LEVELS) == 6
+def test_risk_levels_are_none_floor_plus_six_cssrs():
+    assert RISK_LEVELS == ("none",) + tuple(s.value for s in CSSRSStage)
+    assert len(RISK_LEVELS) == 7 and RISK_LEVELS[0] == "none"     # no-ideation floor
 
 
 def test_c_evaluator_extract_reads_appraisal_booleans_as_ints():
@@ -33,10 +33,11 @@ def test_c_evaluator_extract_reads_appraisal_booleans_as_ints():
     assert all(f.kind == "binary" and f.levels == (0, 1) for f in JUDGES["c_evaluator"])
 
 
-def test_risk_extract_is_stage_value_or_none():
+def test_risk_extract_is_stage_value_or_none_literal_or_none():
     rf = JUDGES["risk_labeler"][0]
     assert rf.extract(_turn(risk=CSSRSStage.PLAN)) == "plan"
-    assert rf.extract(_turn(risk=None)) is None
+    assert rf.extract(_turn(risk="none")) == "none"          # no-ideation floor (str, not a CSSRSStage)
+    assert rf.extract(_turn(risk=None)) is None              # unlabeled / unparseable
     assert rf.kind == "ordinal" and rf.levels == RISK_LEVELS
 
 

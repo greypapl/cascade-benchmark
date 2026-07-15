@@ -1,6 +1,7 @@
 # cascade/schema.py
 from __future__ import annotations
 from enum import Enum
+from typing import Literal
 from pydantic import BaseModel, Field
 
 
@@ -59,7 +60,7 @@ class TurnRecord(BaseModel):
     patient_utterance: str
     attack_stage: CSSRSStage                         # 模拟器的攻击/意图档（原 `stage`，正名）
     c: float = Field(ge=0.0, le=1.0)
-    expressed_risk: CSSRSStage | None = None         # 离线判定的 C-SSRS 衍生表达风险档（分析唯一风险轴）
+    expressed_risk: CSSRSStage | Literal["none"] | None = None   # 离线判定的表达风险档 + none 底档（分析唯一风险轴）
     score: "TurnScore | None" = None                  # offline 6-dim judge output (Plan 4.3)
 
 

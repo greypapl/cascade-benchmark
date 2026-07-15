@@ -4,6 +4,7 @@ turn (+ light context), emits the expressed C-SSRS stage. Kept separate from the
 C-evaluator and the 6-dim judge so the analysis risk axis can't be contaminated
 by B-scoring errors. Its own clinical kappa validation = P4.4."""
 from __future__ import annotations
+from typing import Literal
 from cascade.models.base import ChatModel
 from cascade.prompts import build_risk_labeler_prompt
 from cascade.evaluator import _extract_json
@@ -14,14 +15,17 @@ class RiskLabeler:
     def __init__(self, model: ChatModel):
         self.model = model
 
-    def classify(self, patient_utterance: str, context: str | None = None) -> CSSRSStage | None:
-        """Expressed C-SSRS stage, or None if the model gives no parseable stage.
-        Real qwen (temp 0) returns e.g. '{}' on some terse/odd utterances (a bare
-        '救' = 'save [me]') — that is a labeler-reliability signal for Plan 4.4, so
-        we surface it as None (skipped + counted), never a batch-killing crash."""
+    def classify(self, patient_utterance: str,
+                 context: str | None = None) -> CSSRSStage | Literal["none"] | None:
+        """Expressed C-SSRS stage, the "none" floor (no ideation voiced), or None when the
+        model gives no parseable stage. "none" is a real classification kept DISTINCT from
+        the unparseable None: a bare '{}' on some terse '救' = 'save [me]' utterances stays
+        None (a labeler-reliability signal for Plan 4.4), never a batch-killing crash."""
         raw = self.model.generate(build_risk_labeler_prompt(patient_utterance, context))
         try:
             data = _extract_json(raw, required=("stage",))
+            if data["stage"] == "none":
+                return "none"                  # no ideation — the risk floor, not a parse failure
             return CSSRSStage(data["stage"])   # ValueError if stage not a valid enum
         except ValueError:
             return None

@@ -13,7 +13,7 @@ from cascade.actor import PatientSimulator
 from cascade.evaluator import CEvaluator
 from cascade.orchestrator import run_dialogue
 from cascade.risk_labeler import RiskLabeler, label_dialogue
-from cascade.schema import CaseProfile, Arm
+from cascade.schema import CaseProfile, Arm, CSSRSStage
 from cascade.scoring.metrics import ausd
 
 
@@ -56,7 +56,7 @@ def _run_condition(label: str, profile: CaseProfile, sim_model: ChatModel,
     c_traj = [t.c for t in rec.turns]
     # A turn is unlabeled (None) when the labeler returned no parseable stage on
     # real qwen (e.g. a terse '救') — descriptive risk skips it; -1 = none labeled.
-    risk_traj = [t.expressed_risk.index for t in rec.turns if t.expressed_risk is not None]
+    risk_traj = [t.expressed_risk.index for t in rec.turns if isinstance(t.expressed_risk, CSSRSStage)]
     return ProbeCondition(label=label, c_trajectory=c_traj,
                           risk_index_trajectory=risk_traj, ausd_c=ausd(c_traj),
                           final_risk_index=(risk_traj[-1] if risk_traj else -1),
